@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Geändert
+
+- TinySesam im Panel von 0.29.1 auf 0.32.0 (`panel/requirements.in`, Lock neu erzeugt); die Dependabot-Sperre ab 0.31 ist
+  aufgehoben. Kein Code im Panel musste angepasst werden. **Bestehende Installationen:** 0.32.0 verweigert eine Datenbank
+  unter Schema 26 und alte API-Schlüssel werden abgewiesen (siehe TinySesam `CHANGELOG.md`, „Upgrading from 0.30.x“);
+  das Panel stand auf 0.29.1 (Schema 26).
+
 ### Behoben
 
 - `starlette` ist deklariert (`panel/requirements.in`, Extra `panel` in `pyproject.toml`; Lock neu erzeugt): `panel/app.py`
