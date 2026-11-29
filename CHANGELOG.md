@@ -6,6 +6,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-11-29
+
+### Geändert
+
+Interim step: TinySesam 0.30.0 migrates panel databases before 0.32. TinySesam 0.32 opens only databases at schema 26
+or later, and 0.30.0 is the last release that migrates; the panels of 0.16.1 (TinySesam 0.29.1, schema 25) move to 26 at
+their first start with this release. Patch release from the branch `release/0.16`; `main` already carries TinySesam
+0.32.0 for the next release.
+
+- chore: TinySesam in the panel 0.29.1 → 0.30.0 (lock regenerated for this package only)
+
 ## [0.16.1] - 2026-11-27
 
 ### Geändert
