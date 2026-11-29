@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
 ### Hinzugefügt
 
 - Upgrade-Test für die Auth-Datenbank (`tests/abbild_tinysesam_upgrade.py`, CI-Job `image`): Die TinySesam-Version der
