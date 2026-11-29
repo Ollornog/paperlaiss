@@ -120,6 +120,16 @@ jobs:
           docker run --rm -v "$PWD/tests:/tests:ro"
           -v "$PWD/classify.py:/src/classify.py:ro" paperlaiss-panel:ci python /tests/abbild_pruefen.py
 
+      # Upgrade chain of the auth database: the file the LAST release's TinySesam writes must open with the
+      # TinySesam in this image. The old version comes from the newest release tag's lock (no hard-wired version).
+      # Missed at the 0.29 → 0.32 switch: the panels stood on schema 25, 0.32 opens 26 and newer only.
+      - name: TinySesam — Datenbank der letzten Version mit der neuen öffnen
+        run: |
+          git fetch --no-tags --depth=1 origin 'refs/tags/v*:refs/tags/v*'
+          alt="$(scripts/_vorgaenger_tinysesam.sh)"
+          echo "Letzte Version pinnt TinySesam $alt"
+          docker run --rm -e OLD_TINYSESAM="$alt" -v "$PWD/tests:/tests:ro" paperlaiss-panel:ci python /tests/abbild_tinysesam_upgrade.py
+
   vorab:
     needs: klassifizieren
     if: ${{ !cancelled() && needs.klassifizieren.outputs.nur_text != 'ja' }}

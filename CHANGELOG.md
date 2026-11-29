@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Upgrade-Test für die Auth-Datenbank (`tests/abbild_tinysesam_upgrade.py`, CI-Job `image`): Die TinySesam-Version der
+  zuletzt veröffentlichten Version (aus dem Lock am neuesten `v*`-Tag, `scripts/_vorgaenger_tinysesam.sh`) legt in einer
+  Wegwerf-venv eine Panel-Datenbank mit Admin-Konto an; die im Abbild eingebaute Version muss sie öffnen. Als Gegenprobe
+  wird eine auf Schema 25 gealterte Datei mit dem Zwei-Schritt-Hinweis abgewiesen und bleibt unberührt. Grund: Der
+  Umstieg 0.29.1 → 0.32.0 (Schema 25, 0.32 öffnet erst ab 26) wäre so vor dem Release aufgefallen.
+
 ### Geändert
 
 - TinySesam im Panel von 0.29.1 auf 0.32.0 (`panel/requirements.in`, Lock neu erzeugt); die Dependabot-Sperre ab 0.31 ist
