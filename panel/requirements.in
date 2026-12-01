@@ -8,7 +8,7 @@ fastapi==0.165.0
 starlette==1.10.0
 # Schlichtes uvicorn plus httptools und uvloop (nimmt es von selbst). `[standard]` zog bis 0.6.0 auch pyyaml,
 # watchfiles, websockets und python-dotenv (ungenutzt); pyyaml 6.0.3 hat kein Wheel für CPython 3.15.
-uvicorn==0.54.0
+uvicorn==0.55.0
 httptools==0.9.0
 uvloop==0.23.0; sys_platform != 'win32' and sys_platform != 'cygwin' and platform_python_implementation != 'PyPy'
 python-multipart==0.0.34
@@ -17,5 +17,5 @@ tinysesam[oidc,argon2]==0.32.0
 authlib==1.9.10
 # joserfc kommt über tinysesam/authlib; 1.7.5 trägt CVE-2026-119284.
 joserfc==1.8.0
-pypdf[crypto]==7.1.1
+pypdf[crypto]==7.2.0
 reportlab==5.1.2
