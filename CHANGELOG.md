@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-01
+
+### Geändert
+
+Patch-Release der Release-Automatik nach Dependabot-Merges:
+
+- ci: bump the klein group in /panel with 2 updates
+- ci: bump the klein group in /.github/audit with 3 updates
+
 ## [0.17.1] - 2026-12-01
 
 ### Geändert
