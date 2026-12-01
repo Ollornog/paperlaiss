@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-01
+
+### Geändert
+
+Patch-Release der Release-Automatik nach Dependabot-Merges:
+
+- ci: bump python from '63bb298' to '08a4c22' in /panel
+
 ## [0.17.0] - 2026-11-29
 
 ### Hinzugefügt
