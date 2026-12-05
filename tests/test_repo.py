@@ -35,8 +35,8 @@ FILES = [ROOT / n for n in DATEIEN]
 # Steht bewusst VOR allem anderen: jede folgende Prüfung kommt aus genau diesen Dateien.
 # Wer hier in der Kopie nachbessert statt im Kit, schwächt den Wächter still — und genau
 # das ist am 2026-09-21 passiert (derselbe Backlog-Fehler zweimal behoben, das zweite Mal
-# von Hand auf main). Bis 2026-09-22 gab es die Prüfung nur als `repokit check` auf dem
-# Tower; hier lief sie nie (repokit#9).
+# von Hand auf main). Bis 2026-09-22 gab es die Prüfung nur als `repokit check` als eigenes Kommando;
+# hier lief sie nie.
 _kit_drift = manifest.pruefe(str(ROOT))
 r.check(f"tests/_kit unverändert (Kit {manifest.version(str(ROOT))}; sonst: repokit sync .)",
         not _kit_drift, " | ".join(_kit_drift[:3]))

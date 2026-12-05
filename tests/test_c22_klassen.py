@@ -10,7 +10,7 @@ Tailwind, das C22 selbst nicht benutzt (`py-12`). Deshalb mechanisch statt nach 
 2. **Varianten** — jeder `data-variant`/`data-size`-Wert existiert dort als Attributselektor.
 
 Werte mit `{`/`}` (f-String, JS-Template) sind nicht auflösbar; sie werden gezählt, nicht
-stillschweigend als geprüft verbucht. Muster: FleetCommander `tests/check_c22_klassen.py`.
+stillschweigend als geprüft verbucht.
 """
 from __future__ import annotations
 
