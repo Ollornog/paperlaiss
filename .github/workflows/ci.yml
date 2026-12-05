@@ -18,7 +18,9 @@ concurrency:
   # paperlaiss verlor am 2026-09-21 vier main-Laeufe innerhalb von 33 Sekunden,
   # DashMyBoard drei am 2026-07-10. Auf Feature-Branches bleibt der Abbruch richtig:
   # dort zaehlt nur der letzte Stand.
-  group: ci-${{ github.ref }}
+  # The group starts with the workflow name: nightly-repeat calls this workflow on the same ref, and a bare ref group
+  # made the two runs cancel each other.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
