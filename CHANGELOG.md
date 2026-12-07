@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Behoben
+
+- Dependabot can raise TinySesam in the panel again. `panel/requirements.in` pinned `tinysesam[oidc,argon2]` exactly (`==0.32.0`); the uv resolver then rejects every new release against the old pin ("unsatisfiable"), so the package never moved. The input file now carries a floor (`>=0.32.0`); the exact version with hashes lives only in `panel/requirements.txt`. The pins for authlib and joserfc (CVE floors) and all other packages stay exact. `tests/test_repo.py` checks it (floor in `requirements.in` and `pyproject.toml`, exact lock at or above the floor; 4 mutations red).
+
 ## [0.18.0] - 2026-12-07
 
 ### Behoben
