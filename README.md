@@ -261,8 +261,9 @@ classifier uses it in three ways:
   Kreditkartenabrechnung), and a duplicate (a similar document with the same amounts, dates and
   numbers, the same salutation and page count — a form letter to someone else is none). Since 0.5: a
   broken scan — all pages blank (checked with Ghostscript *before* OCR where it is available), invented
-  OCR text (a line repeated over half a page, foreign script, a model remark; such pages never replace
-  the document's text), "page x of y" with fewer pages or "Fortsetzung nächste Seite" at the end — gets
+  OCR text (a line repeated over half a page, foreign script, a model remark, a data
+  structure such as JSON layout boxes instead of the page's text, a count "1. 2. 3. …" of 50 numbers or
+  more, and a text that compresses to almost nothing; such pages never replace the document's text), "page x of y" with fewer pages or "Fortsetzung nächste Seite" at the end — gets
   the `kaputt_tag` instead. If the model names an own person, or a health insurer/collecting agency on a
   type the employer issues (`arbeitgeber_typen`, `einzugsstellen_muster`), it is asked once for the
   issuer; without an answer it sets no correspondent and the run is marked. With `pruef_notiz` the

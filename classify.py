@@ -42,7 +42,7 @@ Env-Schalter:
                                (KI-Knopf im Korrespondenten-Dialog; schreibt nichts). CLASSIFY_STAMMDATEN_DOKS=
                                1,2,3 begrenzt auf die Dokumente, die der Nutzer sehen darf
 """
-import os, sys, json, re, unicodedata, urllib.request, urllib.error, urllib.parse, difflib, datetime, base64, traceback, tempfile, subprocess
+import os, sys, json, re, unicodedata, urllib.request, urllib.error, urllib.parse, difflib, datetime, base64, traceback, tempfile, subprocess, zlib
 
 BASE = os.environ.get("PAPERLESS_API", "http://localhost:8000/api")
 TOK = os.environ.get("PAPERLESS_TOKEN", "")
@@ -1475,9 +1475,59 @@ def wiederholung(text, seiten=None):
 
 WIEDERHOLUNG_WORTSCHATZ = 30
 
+# 2026-12-07: the OCR model answered a scanned letter with a layout structure instead of the page's markdown —
+# `[{"box_2d": [0, 0, 999, 999], "label": "text", "caption": "…"}]` — and the caption ran into a count
+# „1. 2. 3. … 100.“ again and again (18 609 characters). `wiederholung` saw neither: inside the JSON string the
+# line breaks are escaped (`\n`), so the page was ONE line, and its lines and words count only letters — a loop of
+# numbers has none. The three checks below look at the text without relying on lines or letters.
+_STRUKTUR_ANTWORT = re.compile(r'\A\s*(?:```[a-z]*\s*)?\[?\s*\{\s*"[^"\n]{1,40}"\s*:')
+
+
+def struktur_antwort(text):
+    """The model returned a data structure (a JSON object or a list of objects: layout boxes, annotations) instead
+    of the page's text. Mistral documents `pages[].markdown` as the page's text; it never starts like JSON on a
+    real page."""
+    return bool(_STRUKTUR_ANTWORT.match(str(text or "")))
+
+
+ZAEHLFOLGE_AB = 50
+
+
+def zaehlfolge(text):
+    """Length of the longest count („1. 2. 3. …“, „7 8 9“): integers that each go up by one with nothing but
+    spaces and punctuation between them. Measured on 800 documents of one installation: the longest real one is
+    31 (the days of a month on a time sheet); the only one above 50 (99, a page of a 28-page document) was the same
+    invented count. Text between the numbers (a numbered questionnaire) breaks the count."""
+    t = str(text or "")
+    best = n = 0
+    vorher = None
+    for m in re.finditer(r"\d{1,6}", t):
+        z = int(m.group())
+        n = n + 1 if vorher and z == vorher[0] + 1 and not re.search(r"[^\W\d_]", t[vorher[1]:m.start()]) else 1
+        best = max(best, n)
+        vorher = (z, m.end())
+    return best
+
+
+DICHTE_AB = 1000          # characters (whitespace folded) before the density says anything
+DICHTE_UNTER = 0.07       # zlib size / text size below this = a loop
+
+
+def informationsdichte(text):
+    """zlib-compressed size per character of the text with folded whitespace, or None for a short text. A loop of
+    any kind — a line, a sentence, a run of numbers, with or without line breaks — compresses to almost nothing;
+    real pages do not: 800 documents of one installation (whole documents, so page headers of long account
+    statements count) lie at ≥ 0.108, median 0.54; the 2026-12-07 loop at 0.02, 50 equal lines at 0.03."""
+    b = " ".join(str(text or "").split()).encode("utf-8")
+    if len(b) < DICHTE_AB:
+        return None
+    return len(zlib.compress(b, 9)) / len(b)
+
 
 def ocr_seite_verdaechtig(text, seiten=None):
     """Grund, warum der OCR-Text einer Seite (oder eines Dokuments mit `seiten` Seiten) erfunden aussieht — oder None."""
+    if struktur_antwort(text):
+        return "Datenstruktur (JSON) statt Seitentext"
     t = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", str(text or ""))
     if _MODELL_FLOSKEL.search(t):
         return "Modell-Kommentar statt Seitentext"
@@ -1487,6 +1537,12 @@ def ocr_seite_verdaechtig(text, seiten=None):
     w = wiederholung(t, seiten)
     if w:
         return f"Wiederholungsschleife („{w[0][:40]}“ {w[1]}×)"
+    z = zaehlfolge(t)
+    if z >= ZAEHLFOLGE_AB:
+        return f"Zählschleife ({z} Zahlen in Folge)"
+    d = informationsdichte(t)
+    if d is not None and d < DICHTE_UNTER:
+        return f"Schleife (kaum Information: {d:.2f})"
     return None
 
 

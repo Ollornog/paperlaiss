@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 21/33 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 22/34 erledigt
 
 ## Aufgaben
 
@@ -44,6 +44,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☐ **[T-31](T-31-measure-quality-against-paperless-built-in-classif.md)** Measure quality against Paperless' built-in classifier · M-1
 * ☑ **[T-32](T-32-probe-backlog-push-takes-the-text-fast-lane.md)** Probe: backlog push takes the text fast lane · M-1
 * ☑ **[T-33](T-33-austrian-payslips-billing-month-as-a-word-month-st.md)** Austrian payslips: billing month as a word, month start as date, race on a new correspondent · M-1
+* ☑ **[T-34](T-34-invented-ocr-text-as-json-structure-and-count-loop.md)** Invented OCR text: JSON structure instead of text, count loop, low information density · M-1
 
 ## Entscheidungen (ADR)
 

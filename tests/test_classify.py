@@ -3313,4 +3313,83 @@ _src8 = (ROOT / "classify.py").read_text(encoding="utf-8")
 r.check("T-8 run mark: the running mark and an error go to the document actually classified",
         "unmark_running(LAUF_DOC[0] or" in _src8 and "eid = LAUF_DOC[0] or" in _src8)
 
+# ---- T-34: the OCR model answered with a layout structure and a count (2026-12-07) ----
+# A scanned letter came back as `[{"box_2d": …, "label": "text", "caption": "…"}]`, the caption a count
+# „1. 1. 2. … 100.“ again and again; 18 609 characters replaced the document's text. Synthetic rebuild.
+import json as _json
+_zaehl = " ".join(f"{i}." for i in range(1, 101))
+_caption = ("Kundennummer: 4711\nVertragskonto: 4711\n\n**Willkommen bei der Muster Energie AG**\n\n"
+            + "".join(f"1. {_zaehl}\n" for _ in range(47)))
+_json_ocr = _json.dumps([{"box_2d": [0, 0, 999, 999], "label": "text", "caption": _caption}], ensure_ascii=False)
+r.check("T-34 structure: a JSON layout answer is no page text (list, single object, fenced)",
+        (classify.ocr_seite_verdaechtig(_json_ocr) or "").startswith("Datenstruktur")
+        and classify.struktur_antwort('{"text": "Sehr geehrte Frau Muster"}')
+        and classify.struktur_antwort('```json\n[{"label": "text"}]\n```'), classify.ocr_seite_verdaechtig(_json_ocr))
+r.check("T-34 structure: braces in a real page are no structure (not at the start, no key)",
+        not classify.struktur_antwort(_gut + ' Beispiel: {"a": 1}') and not classify.struktur_antwort("{Firma} Muster GmbH")
+        and not classify.struktur_antwort("| {x} | 1 |") and classify.ocr_seite_verdaechtig(_gut + ' {"a": 1}') is None)
+r.check("T-34 count: the old line and word checks are blind to a loop of numbers (why 0.5 let it through)",
+        classify.wiederholung(_caption) is None and classify.wiederholung(_caption.replace("\n", "\\n")) is None)
+r.check("T-34 count: the count is caught without the JSON around it, with real and with escaped line breaks",
+        (classify.ocr_seite_verdaechtig(_caption) or "").startswith("Zählschleife")
+        and (classify.ocr_seite_verdaechtig(_caption.replace("\n", "\\n")) or "").startswith("Zählschleife"),
+        f"{classify.ocr_seite_verdaechtig(_caption)} / {classify.ocr_seite_verdaechtig(_caption.replace(chr(10), '//'))}")
+_lang = "Seite 1\n" + " ".join(f"{i}." for i in range(1, 301))
+r.check("T-34 count: one long count without any repetition is caught by the count, not by the density",
+        classify.zaehlfolge(_lang) == 300 and classify.informationsdichte(_lang) > classify.DICHTE_UNTER
+        and (classify.ocr_seite_verdaechtig(_lang) or "").startswith("Zählschleife"), str(classify.informationsdichte(_lang)))
+_ziffern = "| 12,50 | 0,00 | 3 |\n" * 80
+r.check("T-34 density: a loop of a line without letters (no count) is caught by the density alone",
+        classify.wiederholung(_ziffern) is None and classify.zaehlfolge(_ziffern) < classify.ZAEHLFOLGE_AB
+        and (classify.ocr_seite_verdaechtig(_ziffern) or "").startswith("Schleife (kaum Information"),
+        classify.ocr_seite_verdaechtig(_ziffern))
+r.check("T-34 density: says nothing on a short text; the old loops are low too",
+        classify.informationsdichte("1. 2. 3. " * 50) is None
+        and classify.informationsdichte(_loop) < classify.DICHTE_UNTER and classify.informationsdichte(_dada) < classify.DICHTE_UNTER)
+# The normal case: real pages with numbered lists, calendars, tables and statements stay.
+_MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+_TAGE = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+_planer = "Jahresplaner 2026\n" + "\n".join(f"| {m} | " + " | ".join(str(d) for d in range(1, t + 1)) + " |"
+                                          for m, t in zip(_MON, _TAGE))
+_stunden = "Stundenzettel März 2026\n| Tag | Beginn | Ende | Stunden |\n" + "\n".join(
+    f"| {d} | 0{6 + d % 3}:{(d * 7) % 60:02d} | 1{5 + d % 4}:{(d * 13) % 60:02d} | {8 + d % 3},{(d * 25) % 100:02d} |"
+    for d in range(1, 32))
+_fragen = "Fragebogen zur Wohnung\n" + "\n".join(
+    f"{i}. Wie bewerten Sie {_W[i % 45]} und {_W[(i * 7) % 45]} im Bereich {_W[(i * 11) % 45]}? ☐ ja ☐ nein"
+    for i in range(1, 81))
+_konto = "Kontoauszug Nr. 12/2025 Seite 1 von 3\n| Datum | Buchung | Betrag | Saldo |\n" + "\n".join(
+    f"| {i % 28 + 1:02d}.12.2025 | {_W[(i * 7) % 45]} {_W[(i * 3) % 45]} Ref {40000 + i * 37} | "
+    f"{'-' if i % 3 else '+'}{(i * 1733) % 90000 / 100:.2f} | {12000 + (i * 991) % 7000},{i % 100:02d} |" for i in range(120))
+_liste = "Inhalt\n" + "\n".join(f"{i}. {_W[i % 45]} {_W[(i * 5) % 45]}" for i in range(1, 61))
+_normal = {"planer": _planer, "stunden": _stunden, "fragen": _fragen, "konto": _konto, "liste": _liste}
+r.check("T-34 normal case: year planner, time sheet, numbered questionnaire and list, account statement stay",
+        all(classify.ocr_seite_verdaechtig(t) is None and classify.ocr_seite_verdaechtig(t, 3) is None for t in _normal.values()),
+        str({k: (classify.ocr_seite_verdaechtig(t), classify.zaehlfolge(t), classify.informationsdichte(t)) for k, t in _normal.items()}))
+r.check("T-34 normal case: the planner counts 31 at most, a questionnaire's text breaks its count",
+        classify.zaehlfolge(_planer) == 31 and classify.zaehlfolge(_fragen) < 3 and classify.zaehlfolge(_liste) < 3,
+        f"{classify.zaehlfolge(_planer)} {classify.zaehlfolge(_fragen)} {classify.zaehlfolge(_liste)}")
+# mistral_ocr: the structure page is left out, the real page stays.
+_alt_ms, _alt_get = classify.mistral_senden, classify.get
+classify.mistral_senden = lambda req, timeout, warten=None: {"pages": [{"markdown": _gut}, {"markdown": _json_ocr}]}
+classify.get = lambda p, raw=False: b"%PDF-"
+try:
+    _mo34 = classify.mistral_ocr(5)
+    _mo34_v = list(classify.OCR_VERDACHT)
+finally:
+    classify.mistral_senden, classify.get = _alt_ms, _alt_get
+    classify.OCR_VERDACHT.clear()
+r.check("T-34 OCR: the structure page is left out of the text and stays as a finding",
+        _mo34 == _gut.strip() and [n for n, _ in _mo34_v] == [2] and _mo34_v[0][1].startswith("Datenstruktur"), str(_mo34_v))
+# The run as on 2026-12-07: the AI button forces OCR; the structure never replaces the text Paperless read.
+_kt34 = ({"id": 1, "name": "KI-unsicher"}, {"id": 2, "name": "Kaputt"}, {"id": 3, "name": "KI-Klassifiziert"})
+_r34 = _lauf([_ok], force_ocr=True, source="knopf", dry=False, ocr_text=_json_ocr, alle_tags=_kt34, cfg=_kcfg,
+             mehr_routen={"/documents/5/notes/": []})
+r.check("T-34 run: forced OCR with a structure answer does not write the content, the text stays for the AI",
+        not any(p == "/documents/5/" and "content" in (d or {}) for p, d in _r34.get("send", []))
+        and len(_r34["chat"]) == 1 and "Sehr geehrte Frau Muster" in _r34["chat"][0]
+        and "Datenstruktur" in classify.TRACE["ocr"].get("verworfen", ""), f"{_r34.get('send')} {classify.TRACE.get('ocr')}")
+r.check("T-34 run: the document is flagged with the reason (check hint as before)",
+        "Datenstruktur" in (classify.TRACE.get("pruefen") or {}).get("ocr_erfunden", "")
+        and any(2 in p.get("tags", []) for p in _r34.get("patch", [])), f"{classify.TRACE.get('pruefen')} {_r34.get('patch')}")
+
 sys.exit(r.done())
