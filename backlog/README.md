@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 22/34 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 23/35 erledigt
 
 ## Aufgaben
 
@@ -45,6 +45,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-32](T-32-probe-backlog-push-takes-the-text-fast-lane.md)** Probe: backlog push takes the text fast lane · M-1
 * ☑ **[T-33](T-33-austrian-payslips-billing-month-as-a-word-month-st.md)** Austrian payslips: billing month as a word, month start as date, race on a new correspondent · M-1
 * ☑ **[T-34](T-34-invented-ocr-text-as-json-structure-and-count-loop.md)** Invented OCR text: JSON structure instead of text, count loop, low information density · M-1
+* ☑ **[T-35](T-35-scan-page-image-placed-larger-than-its-page-fit-it.md)** Scan page image placed larger than its page: fit it at import · M-1
 
 ## Entscheidungen (ADR)
 
@@ -52,3 +53,4 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[ADR-2](ADR-2-eigener-klassifizierer.md)** Eigener Klassifizierer statt vorhandener Erweiterung
 * ☑ **[ADR-3](ADR-3-naht-statt-fork.md)** Installationseigene Schritte über eine Naht statt über Forks
 * ☑ **[ADR-4](ADR-4-ausrichtung-ueber-paperless-fassungen.md)** Ausrichtung beim Import per Vorab-Schritt, von Hand über die Fassungen von Paperless
+* ☑ **[ADR-5](ADR-5-fit-an-oversized-page-image-with-a-scale-matrix-ar.md)** Fit an oversized page image with a scale matrix around the page content

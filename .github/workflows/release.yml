@@ -228,6 +228,7 @@ jobs:
           set -euo pipefail
           mkdir dist
           cp classify.py deploy/vorab/vorab.py deploy/vorab/leerseiten.py deploy/vorab/mailbilder.py deploy/vorab/ausrichtung.py \
+             deploy/vorab/pagefit.py \
              deploy/paperless-knoepfe/10-paperlaiss-knoepfe.sh deploy/paperless-knoepfe/paperlaiss-knoepfe.js \
              deploy/eingang/eingang.py dist/
           # Namen ohne ./ — so stehen sie auch als Subjekt in der Beglaubigung.
@@ -252,7 +253,7 @@ jobs:
       - name: Prüfsummen gegen die heruntergeladenen Dateien
         run: |
           cd dist
-          [ "$(grep -c . SHA256SUMS)" = "8" ] || { echo "SHA256SUMS nennt nicht genau acht Dateien"; exit 1; }
+          [ "$(grep -c . SHA256SUMS)" = "9" ] || { echo "SHA256SUMS does not name exactly nine files"; exit 1; }
           sha256sum -c SHA256SUMS
 
   # ⚠️ NUR beim Tag. Kein Checkout, kein pip: lädt die fertigen Anhänge, beglaubigt sie, legt das

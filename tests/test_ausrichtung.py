@@ -88,6 +88,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
 r.check("vorab.py ruft den Schritt nach den leeren Seiten auf",
         "ausrichtung.py" in (ROOT / "deploy/vorab/vorab.py").read_text(encoding="utf-8")
-        and __import__("re").search(r'SCHRITTE = \("mailbilder.py", "leerseiten.py", "ausrichtung.py"\)',
+        and __import__("re").search(r'SCHRITTE = \("mailbilder.py", "pagefit.py", "leerseiten.py", "ausrichtung.py"\)',
                                     (ROOT / "deploy/vorab/vorab.py").read_text(encoding="utf-8")) is not None)
 sys.exit(r.done())

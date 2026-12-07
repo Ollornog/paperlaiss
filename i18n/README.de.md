@@ -350,12 +350,28 @@ Daneben steht im Menü **Actions** ein zweiter Eintrag, **Export**. Der Dialog b
   folgen `PAPERLESS_TIME_ZONE`, sonst `TZ`. Das Panel muss als ein Prozess laufen (Aufträge liegen im
   Speicher).
 
-### Vorab-Schritte: leere Seiten, kopfüber liegende Seiten, Mails als Dokument (optional)
+### Vorab-Schritte: übergroße Seitenbilder, leere Seiten, kopfüber liegende Seiten, Mails als Dokument (optional)
 
 `deploy/vorab/vorab.py` ist der Einstieg für `PAPERLESS_PRE_CONSUME_SCRIPT` (Paperless nimmt nur ein
 Skript). Er ruft die Schritte daneben nacheinander auf; jeder entscheidet selbst, ob die Datei ihn
 betrifft, ersetzt die Arbeitskopie nur am Ende und atomar, und alles endet immer mit 0 — kein Schritt
-hält je einen Import auf. Nur Standardbibliothek, dazu `gs`, `qpdf` und `tesseract` aus dem Paperless-Abbild.
+hält je einen Import auf. Nur Standardbibliothek, dazu `gs`, `qpdf` und `tesseract` aus dem Paperless-Abbild
+(`pagefit.py` nutzt zusätzlich `pikepdf`, das das Abbild mit OCRmyPDF mitbringt). Reihenfolge: `mailbilder.py`,
+`pagefit.py`, `leerseiten.py`, `ausrichtung.py`.
+
+**Übergroße Seitenbilder** (`pagefit.py`, Schalter `fit_oversized_pages`, Vorgabe an): manche Scan-Apps legen das
+Seitenbild mit falscher Auflösung auf die Seite — z. B. 2811 × 4167 px mit 200 dpi auf A4, also etwa 1012 × 1500 pt
+auf einer Seite von 595 × 842 pt —, und jeder Betrachter, auch Paperless, zeigt nur einen Ausschnitt des Blatts. Der
+Schritt verfolgt den Inhaltsstrom jeder Seite (Transformationsmatrix, rechteckige Clips, Form-XObjects,
+Inline-Bilder) und passt eine Seite ein, wenn ihre Bilder mindestens 60 % der sichtbaren Seite bedecken, um mehr als
+5 % ihrer Breite oder Höhe darüber hinausragen und die Seite weniger als 400 Byte sichtbaren Text zeigt (eine
+unsichtbare OCR-Ebene zählt nicht). Ist die CropBox kleiner als die MediaBox, muss das Bild auch über die MediaBox
+hinausragen, sonst schneidet die CropBox absichtlich zu. Die Reparatur legt `q s 0 0 s tx ty cm … Q` um den Inhalt
+der Seite: Bild und Textebene werden mit einem Faktor skaliert (Seitenverhältnis bleibt, nie vergrößert) und in der
+sichtbaren Fläche zentriert. Bilddaten und der alte Inhaltsstrom bleiben byte-gleich; `/Rotate` und die Boxen
+bleiben. Der Schritt läuft zuerst, damit Leerseiten-Erkennung und Drehen das ganze Blatt sehen. Nie angefasst:
+verschlüsselte oder signierte PDFs, PDFs mit eingebetteten Dateien, Seiten mit Annotationen. Digitale PDFs, richtige
+Scans, Bilder und Mails bleiben byte-gleich.
 
 **Leere Seiten** (`leerseiten.py`, Schalter `leerseiten_entfernen`, Vorgabe an): jede Seite eines PDFs
 wird in Graustufen gerendert; eine Seite fällt nur, wenn sie *komplett* weiß ist — darauf nichts als
@@ -404,6 +420,7 @@ späteren Regeln, sobald eine frühere sie im selben Lauf übernommen hat.
 | `titel_setzen` | `true` | Titel „Korrespondent – Dokumentart Kennung“; überschrieben wie der Dokumenttyp (Import, KI-Knopf, Panel — nie im Bestands-Durchlauf) |
 | `leerseiten_entfernen` | `true` | komplett weiße Seiten beim Import entfernen (Vorab-Schritt `leerseiten.py`) |
 | `kopfueber_drehen` | `true` | gescannte Seiten, die kopfüber liegen, beim Import drehen (Vorab-Schritt `ausrichtung.py`) |
+| `fit_oversized_pages` | `true` | ein gescanntes Seitenbild, das größer als die Seite liegt, beim Import auf die Seite einpassen (Vorab-Schritt `pagefit.py`) |
 | `model` / `ocr_model` | `mistral-small-2603` / `mistral-ocr-4-1` | Mistral-Modelle, auf eine Fassung festgelegt: ein Alias wie `mistral-small-latest` wechselt das Modell ohne Ankündigung, das Panel warnt davor — die Fassung bewusst anheben und vorher mit `eval.py` messen |
 | `ocr_enabled` / `ocr_always` / `ocr_min_len` | `true` / `false` / `300` | OCR-Rescue-Verhalten; `ocr_always` ist der alte Schalter für `ocr_modus` `immer` |
 | `ocr_modus` | leer | `rescue` (OCR nur bei schwachem Text), `scans` (dazu jeder Scan und jedes Foto, digitale PDFs behalten ihren Text) oder `immer` (jedes Dokument); leer = `immer` mit `ocr_always`, sonst `rescue` — siehe unten |

@@ -750,7 +750,7 @@ INFO_ANKER = {
     "ocr": "ocr-fallback-ocr_regeln",
     "von-hand": "manual-runs-and-testing",
     "menschenfelder": "fields-and-tags-only-people-set",
-    "vorab": "pre-consume-steps-blank-pages-upside-down-pages-mails-as-documents-optional",
+    "vorab": "pre-consume-steps-oversized-page-images-blank-pages-upside-down-pages-mails-as-documents-optional",
     "einsatz": "deployment-docker",
 }
 INFO_ABSCHNITTE = [("was", "Was es tut"), ("benutzung", "So wird es benutzt"),
@@ -1080,7 +1080,13 @@ EINSTELLUNGEN = {
                          "gedreht; ist die gedrehte klar besser lesbar, wird die Seite gedreht (nur die Lage im PDF, das "
                          "Bild bleibt unverändert). Quer liegende Seiten dreht Paperless selbst. Wirkt über das "
                          "Pre-Consume-Skript vorab.py."),
-    "titel_setzen": ("Allgemein", "Titel setzen",
+    "fit_oversized_pages": ("OCR", "Übergroße Seitenbilder einpassen",
+                            "An: liegt das Bild eines Scans größer als die Seite (eine Scan-App mit falscher Auflösung, "
+                            "jeder Betrachter zeigt nur einen Ausschnitt), wird der Seiteninhalt beim Import auf die "
+                            "Seite verkleinert und zentriert — Bild und Textebene byte-gleich, nur eine Skalierung "
+                            "davor. Digitale PDFs und richtige Scans bleiben unverändert. Wirkt über das "
+                            "Pre-Consume-Skript vorab.py."),
+    "titel_setzen":("Allgemein", "Titel setzen",
                      "An: der Titel wird „Korrespondent – Dokumentart Kennung“, z. B. „Beispiel GmbH – Rechnung 12/2026“; "
                      "die Kennung (Nummer, Zeitraum, Betreff) bestimmt die KI. Überschrieben wie der Dokumenttyp: beim Import, "
                      "beim KI-Knopf und im Panel, nie beim Bestands-Durchlauf."),

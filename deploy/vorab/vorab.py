@@ -5,6 +5,8 @@ Paperless kennt nur EIN Pre-Consume-Skript. Jeder Schritt entscheidet selbst, ob
 betrifft, und lässt alles andere unberührt:
 
   mailbilder.py   eine .eml bekommt Kopf und große Bildseiten (Mail-Regel „ganze Mail“)
+  pagefit.py      a scanned page image placed larger than its page is fitted onto the page (T-35); runs
+                  before the blank pages and the turning, so both see the whole sheet, not the visible cut
   leerseiten.py   ein PDF verliert komplett weiße Seiten
   ausrichtung.py  Seiten eines Scans, die kopfüber liegen, werden gedreht (nur /Rotate, T-8)
 
@@ -16,7 +18,7 @@ import os
 import subprocess
 import sys
 
-SCHRITTE = ("mailbilder.py", "leerseiten.py", "ausrichtung.py")
+SCHRITTE = ("mailbilder.py", "pagefit.py", "leerseiten.py", "ausrichtung.py")
 FRIST = 300                     # Sekunden je Schritt
 
 
