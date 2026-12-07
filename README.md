@@ -410,12 +410,27 @@ A second entry, **Export**, sits next to it in the **Actions** menu. Its dialog 
   links; unset: the address of the Paperless page that called, same origin only). Times follow
   `PAPERLESS_TIME_ZONE`, otherwise `TZ`. The panel must run as a single process (jobs live in memory).
 
-### Pre-consume steps: blank pages, upside-down pages, mails as documents (optional)
+### Pre-consume steps: oversized page images, blank pages, upside-down pages, mails as documents (optional)
 
 `deploy/vorab/vorab.py` is the entry for `PAPERLESS_PRE_CONSUME_SCRIPT` (Paperless takes only one
 script). It runs the steps lying next to it, one after the other; each decides itself whether the
 file concerns it, replaces the working copy only at the end and atomically, and everything always
-exits 0 — no step ever blocks an import. Stdlib only, plus `gs`, `qpdf` and `tesseract` from the Paperless image.
+exits 0 — no step ever blocks an import. Stdlib only, plus `gs`, `qpdf` and `tesseract` from the Paperless image
+(`pagefit.py` also uses `pikepdf`, which the image ships with OCRmyPDF). Order: `mailbilder.py`, `pagefit.py`,
+`leerseiten.py`, `ausrichtung.py`.
+
+**Oversized page images** (`pagefit.py`, switch `fit_oversized_pages`, on by default): some scan apps write the page
+image at the wrong resolution onto the page — e.g. 2811 × 4167 px at 200 dpi on A4, about 1012 × 1500 pt on a
+595 × 842 pt page — so every viewer, Paperless included, shows only a cut of the sheet. The step follows each page's
+content stream (transformation matrix, rectangular clips, form XObjects, inline images) and fits a page when its
+images cover at least 60 % of the visible page, reach beyond it by more than 5 % of its width or height, and the page
+shows less than 400 bytes of visible text (an invisible OCR layer does not count). With a CropBox smaller than the
+MediaBox the image must also reach beyond the MediaBox, else the CropBox crops on purpose. The fix puts
+`q s 0 0 s tx ty cm … Q` around the page's content: image and text layer are scaled by one factor (aspect ratio kept,
+never enlarged) and centred in the visible box. Image data and the old content stream stay byte for byte; `/Rotate`
+and the boxes are kept. It runs first, so blank-page detection and turning see the whole sheet. Never touched:
+encrypted or signed PDFs, PDFs with embedded files, pages with annotations. Digital PDFs, right scans, images and
+mails stay byte-equal.
 
 **Blank pages** (`leerseiten.py`, switch `leerseiten_entfernen`, on by default): every page of a PDF
 is rendered in greyscale; a page goes only if it is *completely* white — nothing on it but dust
@@ -464,6 +479,7 @@ an earlier rule consumed it in the same run.
 | `titel_setzen` | `true` | title "Correspondent – document type identifier"; overwritten like the document type (import, AI button, panel — never in a bulk run) |
 | `leerseiten_entfernen` | `true` | remove completely white pages at import (pre-consume step `leerseiten.py`) |
 | `kopfueber_drehen` | `true` | turn scanned pages that lie upside down at import (pre-consume step `ausrichtung.py`) |
+| `fit_oversized_pages` | `true` | fit a scanned page image that is placed larger than its page onto the page at import (pre-consume step `pagefit.py`) |
 | `model` / `ocr_model` | `mistral-small-2603` / `mistral-ocr-4-1` | Mistral models, pinned to a version: an alias such as `mistral-small-latest` changes the model without notice, and the panel warns about it — raise the pin on purpose and measure with `eval.py` first |
 | `ocr_enabled` / `ocr_always` / `ocr_min_len` | `true` / `false` / `300` | OCR rescue behaviour; `ocr_always` is the old switch for `ocr_modus` `immer` |
 | `ocr_modus` | empty | `rescue` (OCR only for weak text), `scans` (also every scan and photo, digital PDFs keep their text) or `immer` (every document); empty = `immer` with `ocr_always`, else `rescue` — see below |

@@ -170,6 +170,10 @@ CFG = {
     # Turn scanned pages that lie upside down at import — read by the pre-consume step deploy/vorab/ausrichtung.py
     # from the same config (T-8); only the page's /Rotate changes, the image stays as scanned.
     "kopfueber_drehen": True,
+    # Fit a scanned page image that is placed larger than its page (a scan app that writes the wrong resolution, so
+    # every viewer shows only a cut of the sheet) — read by the pre-consume step deploy/vorab/pagefit.py (T-35); the
+    # image data stays byte for byte, only a scale matrix is put around the page's content.
+    "fit_oversized_pages": True,
     # Kennungen der eigenen Firma. Sie stehen auf fast jedem eingehenden Dokument (Empfänger-
     # block, Lastschrift) und dürfen nie einem Absender zugeschlagen werden; eine Mail von einer
     # eigenen Domain ist eine Weiterleitung und ordnet nichts zu.

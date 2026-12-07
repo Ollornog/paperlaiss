@@ -154,6 +154,12 @@ jobs:
           docker run --rm --entrypoint python3
           -v "$PWD/tests:/tests:ro" -v "$PWD/deploy:/deploy:ro"
           ghcr.io/paperless-ngx/paperless-ngx:3.4.2 /tests/abbild_ausrichtung.py
+      # Oversized page images (T-35): pikepdf, gs and qpdf from the Paperless image, PDFs built by the test.
+      - name: Oversized page image — fit onto the page in the Paperless image
+        run: >-
+          docker run --rm --entrypoint python3
+          -v "$PWD/tests:/tests:ro" -v "$PWD/deploy:/deploy:ro"
+          ghcr.io/paperless-ngx/paperless-ngx:3.4.2 /tests/abbild_pagefit.py
       # OCR-Modus „scans“ (T-19): der Post-Consume-Lauf misst die Seiten mit pikepdf aus dem Paperless-Abbild.
       - name: OCR-Modus — Scan oder digital mit pikepdf im Paperless-Abbild prüfen
         run: >-
