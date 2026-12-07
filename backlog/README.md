@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 23/35 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 24/37 erledigt
 
 ## Aufgaben
 
@@ -46,6 +46,8 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-33](T-33-austrian-payslips-billing-month-as-a-word-month-st.md)** Austrian payslips: billing month as a word, month start as date, race on a new correspondent · M-1
 * ☑ **[T-34](T-34-invented-ocr-text-as-json-structure-and-count-loop.md)** Invented OCR text: JSON structure instead of text, count loop, low information density · M-1
 * ☑ **[T-35](T-35-scan-page-image-placed-larger-than-its-page-fit-it.md)** Scan page image placed larger than its page: fit it at import · M-1
+* ☑ **[T-36](T-36-sheet-counter-blatt-n-von-m-is-not-a-page-count.md)** Sheet counter 'Blatt n von m' is not a page count · M-1
+* ☐ **[T-37](T-37-utility-documents-date-term-notice-period-and-mult.md)** Utility documents: date, term, notice period and multi-scan invoices · M-1
 
 ## Entscheidungen (ADR)
 

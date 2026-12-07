@@ -3146,15 +3146,18 @@ def _ist_datum(z):
     return bool(re.fullmatch(r"\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}|\d{2}/(?:19|20)\d{2}", z))
 
 
-# "Seite 2 von 3"; the OCR reads "von" also as "van"/"v0n" (T-11).
-SEITENANGABE = re.compile(r"(?:Seite|Blatt|Page)\s*:?\s*(\d{1,2})\s*(?:v[o0a]n|/|of)\s*(\d{1,2})\b", re.IGNORECASE)
+# "Seite 2 von 3"; the OCR reads "von" also as "van"/"v0n" (T-11). Not "Blatt n von m" (T-36): utility
+# letters number the sheets of the whole envelope with it ("Blatt 4 von 18", front side only), so it says
+# nothing about the pages of one document — four complete documents of one envelope were flagged as parts.
+SEITENANGABE = re.compile(r"(?:Seite|Page)\s*:?\s*(\d{1,2})\s*(?:v[o0a]n|/|of)\s*(\d{1,2})\b", re.IGNORECASE)
 
 
 def teilstueck(text, seiten):
     """„Seite x von y“ im Text, das Dokument hat aber weniger als y Seiten → Hinweis, sonst None.
 
     Not when the text names every page 1 … y: then all pages are there, on fewer sheets — an overlong
-    scan of two pages as one, or two pages printed on one sheet (T-11)."""
+    scan of two pages as one, or two pages printed on one sheet (T-11). Only the document's own page count
+    counts, never a sheet counter "Blatt n von m" (T-36)."""
     angaben = [(int(a), int(b)) for a, b in SEITENANGABE.findall(str(text or ""))
                if 1 < int(b) <= 50 and int(a) <= int(b)]
     if not angaben:

@@ -279,7 +279,9 @@ classifier uses it in three ways:
   but for a few the OCR missed (scan of a digital original); a document with fewer pages whose numbers all
   appear in a longer one is a **partial copy**. Candidates come from "more like this" and a content search
   for the two largest amounts. A header on every page is no OCR loop, and "page x of y" is complete when
-  all pages 1 … y are named (an overlong scan); "van"/"v0n" count as "von". No identifier is learned that
+  all pages 1 … y are named (an overlong scan); "van"/"v0n" count as "von". Since 0.19 a sheet counter
+  "Blatt n von m" is no page count (utility letters number the sheets of a whole envelope with it); only the
+  document's own "Seite n/m" or "Seite n von m" decides. No identifier is learned that
   is in the entry of an own person (all of `eigene_kennungen.namen`), no customer number already stored at
   another correspondent, and the entry of an own person gets no identifiers. The origin (`erfasst`, per value for list fields) is shown in
   the Paperless dialog. Since 0.7: an address is compared by street and house number in any spelling

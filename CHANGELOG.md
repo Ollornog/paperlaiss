@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ### Behoben
 
+- A sheet counter is no page count (T-36): utility letters number the sheets of a whole envelope ("Blatt 4 von 18", front side only, duplex). The part check read it as the page count of each document and flagged four complete documents of one envelope as parts (broken tag and review note), although each carried its own complete count ("Seite 12/12"). `SEITENANGABE` now reads only "Seite"/"Page" counts; "Blatt n von m" says nothing about a single document. A real missing page under the document's own count is still flagged, with or without a sheet counter next to it. Measured read-only on 802 documents of one installation: 35 parts before, 31 after — the four envelope documents gone, no new hit; "Blatt n von m" occurs in no other document. Tests in `tests/test_classify.py` (2 checks; 3 mutations red).
 - Dependabot can raise TinySesam in the panel again. `panel/requirements.in` pinned `tinysesam[oidc,argon2]` exactly (`==0.32.0`); the uv resolver then rejects every new release against the old pin ("unsatisfiable"), so the package never moved. The input file now carries a floor (`>=0.32.0`); the exact version with hashes lives only in `panel/requirements.txt`. The pins for authlib and joserfc (CVE floors) and all other packages stay exact. `tests/test_repo.py` checks it (floor in `requirements.in` and `pyproject.toml`, exact lock at or above the floor; 4 mutations red).
 
 ## [0.18.0] - 2026-12-07
