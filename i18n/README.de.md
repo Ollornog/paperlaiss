@@ -236,7 +236,9 @@ Stammdatensystem, ein Skript). Der Klassifizierer nutzt das dreifach:
   ähnliches Dokument mit denselben Beträgen, Daten und Nummern, derselben Anrede und Seitenzahl — ein
   Serienbrief an jemand anderen ist keine). Seit 0.5 bekommt ein kaputter Scan — alle Seiten leer (wo
   Ghostscript da ist, *vor* der OCR geprüft), erfundener OCR-Text (eine Zeile über die halbe Seite, fremde
-  Schrift, ein Modell-Kommentar; solche Seiten ersetzen nie den Text des Dokuments), „Seite x von y“ bei
+  Schrift, ein Modell-Kommentar, eine Datenstruktur wie JSON-Layout-Kästen statt des Seitentexts,
+  eine Zählfolge „1. 2. 3. …“ ab 50 Zahlen und ein Text, der sich auf fast nichts komprimieren lässt; solche
+  Seiten ersetzen nie den Text des Dokuments), „Seite x von y“ bei
   weniger Seiten oder „Fortsetzung nächste Seite“ am Ende — stattdessen den `kaputt_tag`. Nennt die KI
   eine eigene Person oder eine Krankenkasse/Einzugsstelle bei einem Typ vom Arbeitgeber
   (`arbeitgeber_typen`, `einzugsstellen_muster`), fragt der Lauf einmal nach dem Aussteller; ohne Antwort
