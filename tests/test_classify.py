@@ -2344,6 +2344,19 @@ r.check("T-11 pages: OCR 'van'/'v0n' read as 'von'; all pages named on fewer she
         and classify.teilstueck("Seite 1 von 3 … Seite 3 v0n 3", 2) is not None
         and classify.teilstueck("Seite 1 van 2", 1) is not None
         and classify.teilstueck("Seite 1 von 11 Seite 8 von 11", 8) is not None)
+# T-36: a utility envelope numbers its sheets ("Blatt 4 von 18", front side only); each document inside carries
+# its own page count. Synthetic: a 3-page product sheet plus 12 pages of terms on 15 pages, sheets 4–11 of 18.
+_umschlag = "".join(f"Text {i} Seite {i}/3 " + (f"Blatt {3 + i} von 18 " if i % 2 else "") for i in range(1, 4)) + "".join(
+    f"AGB {i} Seite {i}/12 " + (f"Blatt {5 + i // 2} von 18 " if i % 2 == 0 else "") for i in range(1, 13))
+r.check("T-36 sheets: 'Blatt n von m' counts the envelope; the document's own complete count wins",
+        classify.teilstueck(_umschlag, 15) is None
+        and classify.teilstueck("Willkommen Blatt 1 von 18", 1) is None
+        and classify.teilstueck("Vertrag Blatt 14 von 18 … Blatt 15 von 18", 4) is None
+        and _kb({"id": 1, "content": _gut + " " + _umschlag, "page_count": 15}) == {})
+r.check("T-36 sheets: a real missing page under the own count is still flagged, sheet counter or not",
+        "von 3" in (classify.teilstueck("Seite 1/3 Blatt 4 von 18 … Seite 3/3 Blatt 5 von 18", 2) or "")
+        and "von 12" in (classify.teilstueck(_umschlag[_umschlag.index("AGB 1"):].replace("Seite 7/12", ""), 11) or "")
+        and "teilstueck" in _kb({"id": 1, "content": _gut + " Seite 1 von 2 Blatt 3 von 18", "page_count": 1}))
 r.check("T-11 control run: the multi-page header document and the overlong page have no finding",
         _kb({"id": 1, "content": _kopf, "page_count": 13}) == {}
         and _kb({"id": 1, "content": _gut + " Seite 1 von 2 " + _gut + " Seite 2 van 2", "page_count": 1}) == {})

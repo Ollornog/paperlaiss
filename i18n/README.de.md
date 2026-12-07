@@ -261,7 +261,9 @@ Stammdatensystem, ein Skript). Der Klassifizierer nutzt das dreifach:
   dessen Zahlen alle in einem längeren stehen, ist eine **Teilkopie**. Kandidaten kommen aus „ähnliche
   Dokumente“ und einer Inhaltssuche nach den zwei größten Beträgen. Ein Seitenkopf auf jeder Seite ist
   keine OCR-Schleife, und „Seite x von y“ ist vollständig, wenn alle Seiten 1 … y genannt sind (überlanger
-  Scan); „van“/„v0n“ gelten als „von“. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
+  Scan); „van“/„v0n“ gelten als „von“. Seit 0.19 ist ein Blattzähler „Blatt n von m“ keine Seitenzahl
+  (Versorger nummerieren damit die Blätter eines ganzen Kuverts); es zählt nur die eigene Zählung des
+  Dokuments, „Seite n/m“ oder „Seite n von m“. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
   steht (alle aus `eigene_kennungen.namen`), keine Kundennummer, die schon bei einem anderen
   Korrespondenten gespeichert ist, und der Eintrag einer eigenen Person bekommt keine Kennungen. Die Herkunft (`erfasst`, bei Listenfeldern je Wert) zeigt der
   Paperless-Dialog. Die Absender-Mail wird nur übernommen, wenn sie nachweislich zu diesem
