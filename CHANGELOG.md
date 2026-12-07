@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-07
+
 ### Behoben
 
 - A scan whose page image lies larger than its page arrives whole (T-35): some exports of a mobile scan app put the JPEG at 200 dpi onto an A4 page (2811 × 4167 px ≈ 1012 × 1500 pt on 595 × 842 pt), so every viewer, Paperless included, showed only a cut of the sheet. New pre-consume step `deploy/vorab/pagefit.py` (switch `fit_oversized_pages`, on by default; run by `vorab.py` first, before the blank pages and the turning, so both see the whole sheet). It follows each page's content stream with pikepdf from the Paperless image (transformation matrix, rectangular clips, form XObjects, inline images) and fits a page when its images cover at least 60 % of the visible page, reach beyond it by more than 5 % of its width or height, and the page shows less than 400 bytes of visible text; with a CropBox smaller than the MediaBox the image must reach beyond the MediaBox as well (else the crop is deliberate). The page's content — image and text layer — is wrapped in `q s 0 0 s tx ty cm … Q`, scaled by one factor and centred; image data and the old content stream stay byte for byte, `/Rotate` and boxes are kept, the result is deterministic. Never touched: encrypted, signed, with embedded files, pages with annotations; digital PDFs, right scans, images and mails stay byte-equal. The detection does not look at the producer. A release now has nine assets (new `pagefit.py`); an installation that installs the scripts one by one must add it.
