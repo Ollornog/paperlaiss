@@ -4,6 +4,7 @@ title: 'Utility documents: date, term, notice period and multi-scan invoices'
 status: offen
 id: T-37
 milestone: M-1
+points: 8
 created: '2026-12-08'
 ---
 # T-37 — Utility documents: date, term, notice period and multi-scan invoices

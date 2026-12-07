@@ -4,6 +4,7 @@ title: Sheet counter 'Blatt n von m' is not a page count
 status: offen
 id: T-36
 milestone: M-1
+points: 3
 created: '2026-12-08'
 ---
 # T-36 — Sheet counter 'Blatt n von m' is not a page count
