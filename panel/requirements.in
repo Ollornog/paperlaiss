@@ -1,4 +1,4 @@
-# Direkte Abhängigkeiten des Panel-Abbilds, exakt gepinnt. Die Auflösung MIT Prüfsummen (auch
+# Direkte Abhängigkeiten des Panel-Abbilds, exakt gepinnt (own package tinysesam: floor, see below). Die Auflösung MIT Prüfsummen (auch
 # aller Unterabhängigkeiten) steht in requirements.txt — erzeugt, nie von Hand bearbeitet
 # (Befehl im Kopf dort). Dependabot (`uv`, /panel) hebt die Pins hier und erzeugt den Lock neu.
 # Bis 2026-10-08 war requirements.txt selbst die Eingabe: direkte Pins ohne Prüfsummen, die
@@ -12,7 +12,10 @@ uvicorn==0.55.0
 httptools==0.9.0
 uvloop==0.23.0; sys_platform != 'win32' and sys_platform != 'cygwin' and platform_python_implementation != 'PyPy'
 python-multipart==0.0.34
-tinysesam[oidc,argon2]==0.32.0
+# The auth library: only a floor here. The exact version is pinned WITH hashes in requirements.txt (the lock). An exact
+# `==` here made the Dependabot uv resolver fail on every TinySesam release ("tinysesam[...]==old and tinysesam==new are
+# unsatisfiable"), so the package never moved. Dependabot raises this floor together with the lock.
+tinysesam[oidc,argon2]>=0.32.0
 # authlib kommt über tinysesam (verlangt nur >=1.6.12); 1.8.x trägt bekannte Lücken.
 authlib==1.9.10
 # joserfc kommt über tinysesam/authlib; 1.7.5 trägt CVE-2026-119284.

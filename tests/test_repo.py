@@ -429,6 +429,24 @@ r.check("panel/requirements.txt ist per `uv pip compile --universal --generate-h
         len(_kopf) == 2 and "uv pip compile" in _kopf[1] and "--universal" in _kopf[1]
         and "--generate-hashes" in _kopf[1] and "requirements.in" in _kopf[1], " / ".join(_kopf))
 
+# ---- TinySesam: the exact pin (with hashes) lives ONLY in panel/requirements.txt. panel/requirements.in carries a floor
+# (`>=`), pyproject.toml none or a floor. An exact `==` in an input file makes the Dependabot uv resolver fail on every
+# release ("tinysesam[...]==old and tinysesam==new are unsatisfiable"), so the bump never comes. Own packages only:
+# the CVE floors (authlib, joserfc) and the other pins stay exact.
+_SESAM = re.compile(r"^\s*\"?tinysesam(?:\[[a-z0-9,]+\])?\s*(>=|==|~=|<=|>|<)\s*(\d+\.\d+\.\d+)\"?,?\s*$", re.M)
+_ver = lambda v: tuple(int(x) for x in v.split("."))
+_pp_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+_in_text = (ROOT / "panel" / "requirements.in").read_text(encoding="utf-8")
+_in_sesam, _pp_sesam = _SESAM.findall(_in_text), _SESAM.findall(_pp_text)
+r.check("panel/requirements.in names TinySesam exactly once, as a floor (>=), not exact",
+        len(_in_sesam) == 1 and _in_sesam[0][0] == ">=", str(_in_sesam))
+r.check("pyproject.toml names TinySesam at most as a floor (>=), never exact",
+        all(o == ">=" for o, _ in _pp_sesam), str(_pp_sesam))
+_lock = re.search(r"^tinysesam==(\d+\.\d+\.\d+) ", _panel_req, re.M)
+r.check("panel/requirements.txt pins TinySesam exactly, at or above the floor of requirements.in",
+        bool(_lock and _in_sesam and _ver(_lock.group(1)) >= _ver(_in_sesam[0][1])),
+        "regenerate requirements.txt, command in its header")
+
 # ---- .dockerignore liegt dort, wo Docker sie liest: im Build-KONTEXT
 # Docker liest die Ignore-Liste nur im Wurzelverzeichnis des Kontexts. Bis 2026-09-24 lag sie hier
 # gar nicht (bzw. neben dem Repo), gebaut wird aber aus einem Unterordner — die Liste griff nie.
