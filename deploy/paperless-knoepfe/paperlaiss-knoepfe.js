@@ -894,15 +894,21 @@
   //     "url": "https://invoices.example.org/", "admin": false}]
   // label: Text oder {de, en} (Sprache aus Paperless' Einstellung, sonst aus dem Browser). url: nur http(s) oder ein
   // Pfad auf demselben Server ("/…"); alles andere (javascript:, data:, leer) wird nicht angezeigt. admin: true = nur
-  // für Superuser. Ohne Einstellung ein Eintrag „paperlaiss“ auf das eigene Panel, nur für Superuser — das Panel lässt
+  // für Superuser. groups: ["Verwaltung", 7] = für Superuser und Mitglieder einer der Paperless-Gruppen (Name ohne
+  // Groß-/Kleinschreibung oder ID); groups ersetzt admin. Warum (T-43): ein Hauptnutzer, der kein Superuser ist, aber in
+  // einer Gruppe, die das Panel hereinlässt, sah mit admin: true nichts, ohne admin sahen es auch Abgewiesene.
+  // /api/ui_settings/ nennt die Gruppen nur als IDs; Namen löst EIN Aufruf von /api/groups/ auf, nur wenn ein Eintrag
+  // Namen nennt und der Nutzer kein Superuser ist. Antwortet Paperless dort 403 (kein Recht „Gruppen ansehen“), gelten
+  // nur die IDs — der Eintrag bleibt dann verborgen, nie offen. Ungültiges groups (keine Liste, nichts Brauchbares) =
+  // nur Superuser. Ohne Einstellung ein Eintrag „paperlaiss“ auf das eigene Panel, nur für Superuser — das Panel lässt
   // ohnehin nur die Admin-Gruppe hinein. Eine ungültige Einstellung zeigt ebenfalls nur diesen Eintrag (Warnung in der
   // Konsole).
   const MENU_LINKS_B64 = "%%PAPERLAISS_MENU_LINKS%%";
 
   // <menu-logik> — rein, ohne DOM; tests/test_browser_menu.py prüft sie mit node.
-  // Ergebnis: {links: [{label: {de, en}, url, admin}], warnung: Text oder null}.
+  // Ergebnis: {links: [{label: {de, en}, url, admin, gruppen: null | {ids, namen}}], warnung: Text oder null}.
   function menuLinks(json, panel) {
-    const vorgabe = [{ label: { de: "paperlaiss", en: "paperlaiss" }, url: panel + "/", admin: true }];
+    const vorgabe = [{ label: { de: "paperlaiss", en: "paperlaiss" }, url: panel + "/", admin: true, gruppen: null }];
     const roh = String(json == null ? "" : json).trim();
     if (!roh) return { links: vorgabe, warnung: null };
     let liste;
@@ -918,9 +924,26 @@
       const url = typeof e.url === "string" ? e.url.trim() : "";
       const erlaubt = /^https?:\/\/[^\s/?#]+[^\s]*$/i.test(url) || /^\/(?![\/\\])[^\s]*$/.test(url);
       if (!l.de || !erlaubt) return;
-      links.push({ label: l, url, admin: e.admin === true });
+      links.push({ label: l, url, admin: e.admin === true, gruppen: gruppenAus(e) });
     });
     return { links, warnung: null };
+  }
+  function gruppenAus(e) {
+    if (!("groups" in e)) return null;
+    const g = { ids: [], namen: [] };
+    (Array.isArray(e.groups) ? e.groups : []).slice(0, 20).forEach((x) => {
+      if (typeof x === "number" && Number.isInteger(x) && x >= 0) g.ids.push(x);
+      else if (typeof x === "string" && x.trim()) g.namen.push(x.trim().toLowerCase());
+    });
+    return g;
+  }
+  // n: {superuser, gruppen: [IDs]} oder null; namen: {ID: kleingeschriebener Name} oder null (nicht aufgelöst).
+  function menuSichtbar(l, n, namen) {
+    if (n && n.superuser) return true;
+    if (!l.gruppen) return !l.admin;
+    if (!n) return false;
+    return n.gruppen.some((id) => l.gruppen.ids.includes(id)
+      || (!!namen && typeof namen[id] === "string" && l.gruppen.namen.includes(namen[id])));
   }
   // </menu-logik>
 
@@ -935,16 +958,43 @@
   if (MENU.warnung) console.warn("paperlaiss: PAPERLAISS_MENU_LINKS " + MENU.warnung + " — nur der Eintrag paperlaiss");
   const deutsch = (n) => /^de/i.test((n && n.sprache) || navigator.language || "");
 
+  // Gruppen-ID → Name, einmal je Seite gefragt; 403 oder Fehler → null (dann zählen nur IDs), nie ein Absturz.
+  let GRUPPEN = undefined;
+  async function gruppenNamen() {
+    if (GRUPPEN !== undefined) return GRUPPEN;
+    try {
+      const u = new URL("api/groups/", document.baseURI);
+      u.searchParams.set("page_size", "1000");
+      const r = await fetch(u.href, { credentials: "include", headers: { Accept: "application/json" } });
+      if (!r.ok) {
+        console.warn("paperlaiss: /api/groups/ antwortet " + r.status + " — Gruppen in PAPERLAISS_MENU_LINKS nur per ID");
+        GRUPPEN = null;
+        return GRUPPEN;
+      }
+      const m = {};
+      ((await r.json()).results || []).forEach((g) => {
+        if (g && typeof g.id === "number" && typeof g.name === "string") m[g.id] = g.name.trim().toLowerCase();
+      });
+      GRUPPEN = m;
+    } catch (e) { GRUPPEN = null; }
+    return GRUPPEN;
+  }
+
   let profilLaeuft = false;
   async function einfuegenProfil() {
     const menu = document.querySelector('[aria-labelledby="userDropdown"]');
     if (!menu || menu.querySelector("." + MARKE) || profilLaeuft || !MENU.links.length) return;
     profilLaeuft = true;
-    let n = null;
-    try { n = await nutzer(); } finally { profilLaeuft = false; }
+    let n = null, namen = null;
+    try {
+      n = await nutzer();
+      if (n && !n.superuser && n.gruppen.length && MENU.links.some((l) => l.gruppen && l.gruppen.namen.length)) {
+        namen = await gruppenNamen();
+      }
+    } finally { profilLaeuft = false; }
     const jetzt = document.querySelector('[aria-labelledby="userDropdown"]');   // Angular kann neu gezeichnet haben
     if (!jetzt) return;   // doppelt einfügen kann nichts: profilLaeuft hält jeden zweiten Aufruf während des Wartens an
-    const links = MENU.links.filter((l) => !l.admin || (n && n.superuser));
+    const links = MENU.links.filter((l) => menuSichtbar(l, n, namen));
     if (!links.length) return;
     const a = [...jetzt.querySelectorAll("a")];
     const anker = a.find((x) => /(^|\/)settings$/.test(x.getAttribute("href") || x.getAttribute("routerlink") || ""))
@@ -1005,7 +1055,7 @@
   // Backend. Abgelehnte (403/404 …) stehen in der Meldung, gezählt wird nur, was wirklich weg ist; danach lädt die
   // Seite neu. Besitzer, Superuser und ganz eigene Auswahl: kein Eingriff, keine Anfrage — Paperless' Ablauf.
   const INFO = {};            // Dokument-ID → {owner, darf}: mitgehört aus Paperless' Listen oder einmal gefragt
-  let NUTZER = null;          // {id, superuser, sprache, bestaetigen} aus /api/ui_settings/ (mitgehört, sonst gefragt)
+  let NUTZER = null;          // {id, superuser, gruppen, sprache, bestaetigen} aus /api/ui_settings/ (mitgehört, sonst gefragt)
   let nutzerFrage = null;
   let UMLEITUNG = null;       // {seit, dialog}: Paperless' Bestätigung gehört zu einem umgeleiteten Klick
   const MASSEN_SEL = "pngx-bulk-editor button.btn-outline-danger";
@@ -1020,6 +1070,7 @@
     if (!j || !j.user || typeof j.user.id !== "number") return null;
     const be = j.settings && j.settings.bulk_edit;
     return { id: j.user.id, superuser: j.user.is_superuser === true,
+             gruppen: Array.isArray(j.user.groups) ? j.user.groups.filter((g) => typeof g === "number") : [],
              sprache: typeof (j.settings && j.settings.language) === "string" ? j.settings.language : "",
              bestaetigen: !(be && (be.confirmation_dialogs === false || be.confirmation_dialogs === "false")) };
   }

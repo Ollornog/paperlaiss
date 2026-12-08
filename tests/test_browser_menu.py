@@ -5,14 +5,18 @@ The init script `10-paperlaiss-knoepfe.sh` runs for real in a temporary director
 start) and writes the button script with the configured links; that output runs in headless Chrome inside a page
 with the structure of Paperless 3.5.1's user menu (`[aria-labelledby="userDropdown"]`: My Profile, Settings
 `href="settings"`, Logout `href="accounts/logout/"`, Documentation). `fetch` answers `/api/ui_settings/` in place of
-Paperless (superuser or not, UI language).
+Paperless (superuser or not, group IDs as Paperless 3.5.1 sends them, UI language) and `/api/groups/` (the group
+list, or 403 for a user without the right to view groups).
 
 Cases: no setting (one entry "paperlaiss" on the own panel, superusers only — as before), two configured entries
 (relative path and absolute https URL, label per language, new tab with rel=noopener, before Settings), English UI,
 addresses that are not shown (javascript:, data:, protocol-relative, ftp, empty) and a label with markup (text, not
 HTML), invalid JSON (only the default entry), Angular drawing while the user is asked and redrawing the menu
 (inserted again, never twice), a menu
-without Settings (before Logout), and the placeholder safety of the init script (any character in the setting).
+without Settings (before Logout), the placeholder safety of the init script (any character in the setting), and
+`groups` (T-43): a member by group name (any case) or ID sees the entry, a non-member does not, a superuser always;
+names cost one `/api/groups/` call per page, IDs none; a 403 there hides name entries but keeps ID entries; an invalid
+`groups` means superusers only.
 
 Without Chrome or bash the test is RED (not skipped).
 """
@@ -77,7 +81,13 @@ window.fetch = async (url, o) => {
     text: async () => JSON.stringify(daten), clone() { return this; }});
   if (String(url).indexOf("/api/ui_settings/") >= 0) {
     await new Promise((z) => setTimeout(z, 300));   // a slow answer: Angular keeps drawing meanwhile
-    return antwort(200, {user: {id: 2, username: "u", is_superuser: FALL.superuser}, settings: {language: FALL.sprache}});
+    return antwort(200, {user: {id: 2, username: "u", is_staff: false, is_superuser: FALL.superuser, groups: FALL.gruppen},
+                         settings: {language: FALL.sprache}});
+  }
+  if (String(url).indexOf("/api/groups/") >= 0) {
+    if (FALL.gruppen_status !== 200) return antwort(FALL.gruppen_status, {detail: "no permission"});
+    return antwort(200, {count: 3, next: null, results: [{id: 1, name: "Basis"}, {id: 2, name: "Household"},
+                                                          {id: 3, name: "Verwaltung"}]});
   }
   return antwort(404, {});
 };
@@ -104,17 +114,19 @@ window.fetch = async (url, o) => {
   }
   e.warnungen = WARN;
   e.fragen = RUFE.filter((u) => u.indexOf("ui_settings") >= 0).length;
+  e.gruppen_fragen = RUFE.filter((u) => u.indexOf("/api/groups/") >= 0).length;
   document.getElementById("ergebnis").textContent = JSON.stringify(e);
 })().catch(err => { document.getElementById("ergebnis").textContent = JSON.stringify({ausnahme: String(err)}); });
 </script></body></html>"""
 
 
-def lauf(links=None, superuser=True, sprache="de-de", neu_zeichnen=False, settings=True):
+def lauf(links=None, superuser=True, sprache="de-de", neu_zeichnen=False, settings=True, gruppen=(), gruppen_status=200):
     code, _, skript = init_lauf(links)
     if code != 0 or not skript:
         return {"ausnahme": "init script failed"}
     menu = MENU % {"settings": SETTINGS if settings else ""}
-    fall = {"superuser": superuser, "sprache": sprache, "neu_zeichnen": neu_zeichnen}
+    fall = {"superuser": superuser, "sprache": sprache, "neu_zeichnen": neu_zeichnen, "gruppen": list(gruppen),
+            "gruppen_status": gruppen_status}
     html = SEITE % {"fall": json.dumps(fall), "menu": menu, "menu_js": json.dumps(menu),
                     "skript": skript.replace("</script", "<\\/script")}
     with tempfile.TemporaryDirectory() as tmp:
@@ -196,5 +208,35 @@ r.check("Angular redraws the menu: the links come back, never twice, the user is
 h = lauf(ZWEI, superuser=False, settings=False)
 r.check("menu without Settings (no permission): the links stand before Logout",
         reihenfolge(h)[:4] == ["My Profile", "paperlaiss", "Rechnungen – „Ü“", "Logout"], json.dumps(h))
+
+# groups (T-43): superuser or member of one of the named Paperless groups (name in any case, or ID).
+GRUPPEN = json.dumps([{"label": "paperlaiss", "url": "/paperlaiss/", "admin": True, "groups": ["VERWALTUNG"]},
+                      {"label": "Rechnungen", "url": "https://invoices.example.org/", "groups": [2]},
+                      {"label": "Alle", "url": "/alle/"},
+                      {"label": "kaputt", "url": "/kaputt/", "groups": "Verwaltung"}])
+i = lauf(GRUPPEN, superuser=False, gruppen=[2, 3], neu_zeichnen=True)
+r.check("groups: a member by name (other case, admin: true replaced) and by ID sees both; invalid groups hidden; "
+        "one /api/groups/ call, also after a redraw",
+        [x["text"] for x in unsere(i)] == ["paperlaiss", "Rechnungen", "Alle"]
+        and [x["text"] for x in unsere(i, "nach_neuzeichnen")] == ["paperlaiss", "Rechnungen", "Alle"]
+        and i.get("gruppen_fragen") == 1 and i.get("fragen") == 1, json.dumps(i))
+j = lauf(GRUPPEN, superuser=False, gruppen=[1])
+r.check("groups: a non-member sees only the entry without restriction",
+        [x["text"] for x in unsere(j)] == ["Alle"], json.dumps(j))
+k = lauf(GRUPPEN, superuser=True)
+r.check("groups: a superuser sees every entry (also the invalid groups one) and needs no /api/groups/ call",
+        [x["text"] for x in unsere(k)] == ["paperlaiss", "Rechnungen", "Alle", "kaputt"]
+        and k.get("gruppen_fragen") == 0, json.dumps(k))
+m = lauf(GRUPPEN, superuser=False, gruppen=[2, 3], gruppen_status=403)
+r.check("groups: /api/groups/ answers 403 — name entry hidden (never open), ID entry shown, a warning, no crash",
+        [x["text"] for x in unsere(m)] == ["Rechnungen", "Alle"]
+        and any("403" in w for w in m.get("warnungen", [])) and "ausnahme" not in m, json.dumps(m))
+NUR_IDS = json.dumps([{"label": "Rechnungen", "url": "/r/", "groups": [3, 9]}])
+o = lauf(NUR_IDS, superuser=False, gruppen=[3])
+r.check("groups with IDs only: shown to a member without any /api/groups/ call",
+        [x["text"] for x in unsere(o)] == ["Rechnungen"] and o.get("gruppen_fragen") == 0, json.dumps(o))
+o2 = lauf(NUR_IDS, superuser=False, gruppen=[])
+r.check("groups: a user in no group sees nothing restricted and needs no /api/groups/ call",
+        unsere(o2) == [] and o2.get("gruppen_fragen") == 0 and "ausnahme" not in o2, json.dumps(o2))
 
 sys.exit(r.done())
