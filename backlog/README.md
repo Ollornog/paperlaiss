@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 28/40 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 29/40 erledigt
 
 ## Aufgaben
 
@@ -33,7 +33,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-20](T-20-reserved-fields.md)** Reserved custom fields the classifier never sets, changes or clears · M-1
 * ☑ **[T-21](T-21-info-seite.md)** Info page in the panel: what paperlaiss does and how to use it · M-1
 * ☑ **[T-22](T-22-panel-title-bar-wraps-on-narrow-screens.md)** Panel title bar and navigation wrap on narrow screens · M-1
-* ☐ **[T-23](T-23-formulare-mit-groesserem-modell-messen.md)** Formulare mit einem größeren Modell gegen die Sollliste messen · M-1
+* ☑ **[T-23](T-23-formulare-mit-groesserem-modell-messen.md)** Formulare mit einem größeren Modell gegen die Sollliste messen · M-1
 * ☐ **[T-24](T-24-begradigen-je-dokument-und-vier-ecken.md)** Begradigen je Dokument abschalten oder Winkel setzen, vier Ecken entzerren · M-1
 * ☐ **[T-25](T-25-detect-duplicates-between-a-digital-original-and-a.md)** Detect duplicates between a digital original and a scan · M-1
 * ☐ **[T-26](T-26-capture-bank-statements-and-match-them-against-inv.md)** Capture bank statements and match them against invoices · M-1

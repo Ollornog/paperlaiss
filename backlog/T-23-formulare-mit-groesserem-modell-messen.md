@@ -1,7 +1,7 @@
 ---
 type: Task
 title: 'Formulare mit einem größeren Modell gegen die Sollliste messen'
-status: offen
+status: erledigt
 id: T-23
 milestone: M-1
 tags: [ki, eval]
