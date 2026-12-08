@@ -3405,4 +3405,94 @@ r.check("T-34 run: the document is flagged with the reason (check hint as before
         "Datenstruktur" in (classify.TRACE.get("pruefen") or {}).get("ocr_erfunden", "")
         and any(2 in p.get("tags", []) for p in _r34.get("patch", [])), f"{classify.TRACE.get('pruefen')} {_r34.get('patch')}")
 
+# ---- T-37: utility documents (synthetic letters of an invented supplier).
+_PB = ("Produktblatt Strom Fix Privat. Der Tarif bietet eine Preisgarantie auf Arbeitspreis und Grundentgelt bis zum "
+       "30. Juni 2028. Keine Mindestlaufzeit. Stand: Mai 2026")
+r.check("T-37 date: the month of a version ('Stand: Mai 2026') is no document date; a billing month still is",
+        not classify.monat_belegt("2026-05-01", _PB) and not classify.monat_belegt("2026-05-31", _PB)
+        and not classify.monat_belegt("2024-03-01", "Allgemeine Bedingungen, Fassung 03/2024")
+        and not classify.monat_belegt("2026-05-01", "Formular Version vom 05/2026")
+        and classify.monat_belegt("2026-05-31", _PB + "\nAbrechnung für Mai 2026")
+        and classify.monat_belegt("2026-05-01", "Kontostand Mai 2026") and classify.monat_belegt("1999-08-31", "Monat/Jahr 8 / 99")
+        and classify.datum_belegt("2026-05-01", "Stand: 01.05.2026"))
+_F_ENDE = {"id": 25, "name": "Vertragsende", "data_type": "date"}
+_F_KF = {"id": 28, "name": "Kuendigungsfrist_Monate", "data_type": "integer"}
+_F_VNR = {"id": 20, "name": "Vertragsnummer", "data_type": "string"}
+r.check("T-37 term: a price guarantee is no contract end; a real end and other date fields stay",
+        "Preisgarantie" in (classify.versorger_feld_grund(_F_ENDE, "2028-06-30", _PB) or "")
+        and "Preisgarantie" in (classify.versorger_feld_grund(_F_ENDE, "2028-06-30", "Preisfix bis 30.06.2028") or "")
+        and classify.versorger_feld_grund(_F_ENDE, "2028-06-30", "Der Vertrag endet am 30.06.2028.") is None
+        and classify.versorger_feld_grund(_F_ENDE, "2028-06-30", _PB + " Der Vertrag endet am 30.06.2028.") is None
+        and classify.versorger_feld_grund({"id": 26, "name": "Gueltig_bis", "data_type": "date"}, "2028-06-30", _PB) is None
+        and classify.versorger_feld_grund(_F_ENDE, "2028-06-30", "kein Datum") is None)
+r.check("T-37 notice: weeks are no months; months in digits or words stay",
+        "2 Wochen" in (classify.versorger_feld_grund(_F_KF, 2, "Kündigung unter Einhaltung einer Frist von 2 Wochen") or "")
+        and classify.versorger_feld_grund(_F_KF, "2", "eine Frist von zwei Wochen") is not None
+        and classify.versorger_feld_grund(_F_KF, 2, "Kündigungsfrist zwei Monate, Widerruf binnen 2 Wochen") is None
+        and classify.versorger_feld_grund(_F_KF, 3, "Kündigungsfrist 3 Monate zum Monatsende") is None
+        and classify.versorger_feld_grund(_F_KF, 1, "Kündigungsfrist ein Monat; Rücktritt 2 Wochen") is None
+        and classify.versorger_feld_grund({"id": 9, "name": "Kuendigungsfrist", "data_type": "integer"}, 2, "2 Wochen") is None)
+r.check("T-37 account: a contract account is no contract number; a labelled contract number stays",
+        "Vertragskonto" in (classify.versorger_feld_grund(_F_VNR, "41000017", "Kundennummer: 10800007\nVertragskonto: 41000017\n"
+                                                         "Zahlungsreferenz 41000017") or "")
+        and classify.versorger_feld_grund(_F_VNR, "41000017", "| Vertragskonto-Nr. | 41000017 |") is not None
+        and classify.versorger_feld_grund(_F_VNR, "41000017", "Vertragsnummer: 41000017 Vertragskonto: 41000017") is None
+        and classify.versorger_feld_grund(_F_VNR, "0022", "Vertragskonto: 4100 Vertragsnummer 0022") is None
+        and classify.versorger_feld_grund({"id": 19, "name": "Rechnungsnummer", "data_type": "string"}, "41000017",
+                                          "Vertragskonto: 41000017") is None)
+_F_ZS = {"id": 18, "name": "Zahlungsstatus", "data_type": "select",
+         "extra_data": {"select_options": [{"id": "o", "label": "offen"}, {"id": "b", "label": "bezahlt"}]}}
+_F_BT = {"id": 14, "name": "Betrag", "data_type": "monetary"}
+r.check("T-37 zero: an amount of 0.00 is not open; any other amount, 'paid' and a kept amount follow the rule",
+        classify.null_betrag_offen([_F_BT, _F_ZS], {"Betrag": "0,00 €", "Zahlungsstatus": "offen"}) == "Zahlungsstatus"
+        and classify.null_betrag_offen([_F_BT, _F_ZS], {"Betrag": "EUR51.88", "Zahlungsstatus": "offen"}) is None
+        and classify.null_betrag_offen([_F_BT, _F_ZS], {"Betrag": "EUR0.00", "Zahlungsstatus": "bezahlt"}) is None
+        and classify.null_betrag_offen([_F_BT, _F_ZS], {"Zahlungsstatus": "offen"}) is None
+        and classify.null_betrag_offen([_F_BT, _F_ZS], {"Betrag": "BEHALTEN", "Zahlungsstatus": "offen"}, {14: "EUR0.00"})
+        == "Zahlungsstatus")
+_ffw = classify.felder_filtern([_F_BT, _F_ZS, _F_KF], {"Betrag": "EUR0.00", "Zahlungsstatus": "offen",
+                                                       "Kuendigungsfrist_Monate": 2}, "Frist von 2 Wochen")
+r.check("T-37 filter: the zero amount stays, the status and the weeks go, each with a reason",
+        _ffw[0] == {"Betrag": "EUR0.00"} and set(_ffw[1]) == {"Zahlungsstatus", "Kuendigungsfrist_Monate"}, str(_ffw))
+# Two scans of one invoice: page 1 (letter) and the detail sheet ("Blatt 2"), the same labelled number.
+_S1 = ("Sehr geehrte Frau Muster,\nfür den Zeitraum vom 1. Mai 2026 bis 8. Oktober 2026 verrechnen wir:\n"
+       "Kundennummer: 10800007\nVertragskonto: 41000017\nRechnung: 350000123\nGesamtbetrag 151,67\nZahlungsbetrag 51,88")
+_S2 = ("Detailblatt\n| Kundennummer: | 10800007 |\n| Rechnung: | 350000123 |\nZählerstand alt 1200 neu 1761\n"
+       "Gesamtbetrag brutto 151,67\nBlatt\n2")
+r.check("T-37 two scans: the detail sheet and page 1 of one invoice are marked, both ways",
+        "350000123" in (classify.folgeteil(_S2, [{"id": 8, "title": "S1", "content": _S1, "correspondent": 4}], 4) or "")
+        and "Dokument 9" in (classify.folgeteil(_S1, [{"id": 9, "content": _S2, "correspondent": 4}], 4) or "")
+        and classify.rechnungsnummern("Rechnungs-Nr.: R 12345 und Rechnung vom 12.03.2026") == {"R12345"})
+r.check("T-37 two scans: other sender, two letters, a reminder and a list of invoices are no second scan",
+        classify.folgeteil(_S2, [{"id": 8, "content": _S1, "correspondent": 5}], 4) is None
+        and classify.folgeteil(_S1, [{"id": 8, "content": _S1 + " Kopie", "correspondent": 4}], 4) is None
+        and classify.folgeteil(_S2, [{"id": 8, "content": "Mahnung\n" + _S1, "correspondent": 4}], 4) is None
+        and classify.folgeteil(_S2, [{"id": 8, "content": _S1 + "\nRechnung: 350000124\nRechnung: 350000125",
+                                      "correspondent": 4}], 4) is None
+        and classify.folgeteil("Sehr geehrte Frau Muster, ohne Nummer", [{"id": 8, "content": _S2}]) is None)
+r.check("T-37 two scans: control run marks it (no broken tag), the candidate search asks for the invoice number",
+        "folgeteil" in _kb({"id": 1, "content": _S2, "page_count": 2, "correspondent": 4},
+                           ae=[{"id": 8, "content": _S1, "page_count": 1, "correspondent": 4}])
+        and "folgeteil" not in classify.KAPUTT_BEFUNDE
+        and classify.befund_tags({"folgeteil": "x"}, 3, 2) == [3])
+_ah37 = []
+classify.aehnliche_holen(5, _S2 + "\nNetto 1.234,56 Brutto 2.345,67", lambda p: _ah37.append(p) or {"results": []})
+r.check("T-37 candidates: a content search for the labelled invoice number, the correspondent comes along",
+        any("content__icontains=350000123" in p for p in _ah37) and all("correspondent" in p for p in _ah37), str(_ah37))
+_get37 = classify.get
+classify.get = lambda p, raw=False: {"results": [{"id": 8, "title": "S1", "content": _S1, "page_count": 1, "correspondent": 4}]}
+try:
+    _pb37 = classify.pruef_befunde(5, {"id": 5, "page_count": 2}, _S2, [], 4)
+    _pb37b = classify.pruef_befunde(5, {"id": 5, "page_count": 2}, _S2, [], 6)
+finally:
+    classify.get = _get37
+r.check("T-37 wiring: the classifying run reports the second scan with the final correspondent only",
+        "folgeteil" in _pb37 and "folgeteil" not in _pb37b, f"{_pb37} {_pb37b}")
+_sys37 = classify.pass1_system({}, {"Rechnung": 1}, [], set(), False)
+_sys37e = classify.pass1_system({"system_prompt": "Eigener Prompt {TYPES}"}, {"Rechnung": 1}, [], set(), False)
+r.check("T-37 prompt: field rules and the version date go with the default and with an own prompt",
+        all(x in _sys37 and x in _sys37e for x in ("Preisgarantie", "„2 Wochen“ sind nicht 2 Monate", "Vertragskonto-Nummer",
+                                                   "Gesamtbetrag und Rest", "0,00 ist nicht offen", "Betriebsausgabe",
+                                                   "nicht nach der Branche des Absenders", "Stand einer Fassung")))
+
 sys.exit(r.done())

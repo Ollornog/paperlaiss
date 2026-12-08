@@ -281,7 +281,18 @@ classifier uses it in three ways:
   for the two largest amounts. A header on every page is no OCR loop, and "page x of y" is complete when
   all pages 1 … y are named (an overlong scan); "van"/"v0n" count as "von". Since 0.19 a sheet counter
   "Blatt n von m" is no page count (utility letters number the sheets of a whole envelope with it); only the
-  document's own "Seite n/m" or "Seite n von m" decides. No identifier is learned that
+  document's own "Seite n/m" or "Seite n von m" decides. Also since 0.19 (utility documents): two scans of one
+  invoice — the same labelled invoice number ("Rechnung: …", at most two per document), one with the letter's
+  salutation, one without (a detail sheet), the same correspondent, no reminder or correction — get the
+  finding "Teil einer Rechnung" (marked, not merged; the candidate search also asks for the invoice number). The
+  month of a version ("Stand: Mai 2026", "Fassung 03/2024") is no evidence for the document date. Code rules by
+  field name: a contract end (`Vertragsende`, `Laufzeitende`, …) that the text names only as the end of a price
+  guarantee, a field counted in months (name with "Monat") whose number the text gives only in weeks, a contract
+  number (`Vertragsnummer`) that the text labels only as the contract account ("Vertragskonto"), and a payment
+  status (`Zahlungsstatus`) "offen" next to an amount of 0.00 are not written. The prompt carries these rules
+  too, and three that only the model can follow: an amount that is only the open remainder is explained in the
+  summary, "Betriebsausgabe" only on invoices to a business, topic tags by the content and not by the sender's
+  trade. No identifier is learned that
   is in the entry of an own person (all of `eigene_kennungen.namen`), no customer number already stored at
   another correspondent, and the entry of an own person gets no identifiers. The origin (`erfasst`, per value for list fields) is shown in
   the Paperless dialog. Since 0.7: an address is compared by street and house number in any spelling
