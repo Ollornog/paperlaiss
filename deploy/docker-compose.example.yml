@@ -25,9 +25,10 @@ services:
       # Knöpfe: wo der Browser das Panel erreicht (hinter demselben Proxy genügt ein Pfad).
       PAPERLAISS_URL: /paperlaiss
       # Optional: Links im Profil-Menü oben rechts, je in einem neuen Tab (nur http(s) oder ein Pfad "/…").
-      # Ohne: ein Eintrag „paperlaiss“ auf PAPERLAISS_URL, nur für Superuser.
+      # Ohne: ein Eintrag „paperlaiss“ auf PAPERLAISS_URL, nur für Superuser. "admin": true = nur Superuser,
+      # "groups": ["Name", 7] = Superuser und Mitglieder einer der Paperless-Gruppen (Name oder ID).
       # PAPERLAISS_MENU_LINKS: >-
-      #   [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+      #   [{"label": "paperlaiss", "url": "/paperlaiss/", "groups": ["Verwaltung"]},
       #    {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
       CLASSIFY_CONFIG: /scripts/classify-config.json
       CLASSIFY_LOG: /scripts/classify.log

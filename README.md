@@ -393,14 +393,18 @@ entry in the **Actions** menu of the multi-select. No fork, no tags, no workflow
   opening in a new tab (`target="_blank"`, `rel="noopener"`), above *Settings* (or *Logout* for users without the
   settings right). A JSON list; `label` is a text or `{"de": …, "en": …}` (Paperless' UI language, else the
   browser's), `url` is `http(s)://…` or a path on the same server (`/…`) — anything else (`javascript:`, `data:`,
-  `//host`, empty) is not shown; `"admin": true` shows an entry to superusers only. The init script hands the value
+  `//host`, empty) is not shown; `"admin": true` shows an entry to superusers only. `"groups": ["Verwaltung", 7]`
+  (since 0.22) shows an entry to superusers and to members of one of the named Paperless groups — by name (any
+  case) or ID — and replaces `admin`. Paperless names a user's groups only as IDs; names cost one call of
+  `/api/groups/` per page, which needs the right to view groups: without it (403) a name entry stays hidden and
+  only IDs count. An invalid `groups` (no list) means superusers only. The init script hands the value
   over base64-encoded, so any character is safe. Unset: one entry "paperlaiss" to `PAPERLAISS_URL`, superusers
   only (the panel admits only the admin group); an invalid value shows that entry too and warns in the console.
-  Example with two entries:
+  Example with two entries — the panel for superusers and the group "Verwaltung", invoices for everyone:
 
   ```yaml
   PAPERLAISS_MENU_LINKS: >-
-    [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+    [{"label": "paperlaiss", "url": "/paperlaiss/", "groups": ["Verwaltung"]},
      {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
   ```
 - With *Select all* across pages only the visible selected documents are processed, and the menu

@@ -333,13 +333,18 @@ Tags, kein Workflow:
   ohne das Einstellungsrecht). Eine JSON-Liste; `label` ist ein Text oder `{"de": …, "en": …}` (Oberflächensprache
   von Paperless, sonst die des Browsers), `url` ist `http(s)://…` oder ein Pfad auf demselben Server (`/…`) — alles
   andere (`javascript:`, `data:`, `//host`, leer) wird nicht angezeigt; `"admin": true` zeigt einen Eintrag nur
-  Superusern. Das Init-Skript übergibt den Wert base64-kodiert, jedes Zeichen ist also sicher. Nicht gesetzt: ein
+  Superusern. `"groups": ["Verwaltung", 7]` (seit 0.22) zeigt einen Eintrag Superusern und Mitgliedern einer der
+  genannten Paperless-Gruppen — per Name (Groß-/Kleinschreibung egal) oder ID — und ersetzt `admin`. Paperless
+  nennt die Gruppen eines Nutzers nur als IDs; Namen kosten je Seite einen Aufruf von `/api/groups/`, der das Recht
+  „Gruppen ansehen“ braucht: ohne (403) bleibt ein Eintrag mit Namen verborgen, und nur IDs zählen. Ein ungültiges
+  `groups` (keine Liste) heißt nur Superuser. Das Init-Skript übergibt den Wert base64-kodiert, jedes Zeichen ist also sicher. Nicht gesetzt: ein
   Eintrag „paperlaiss“ auf `PAPERLAISS_URL`, nur für Superuser (das Panel lässt nur die Admin-Gruppe hinein); ein
-  ungültiger Wert zeigt ebenfalls diesen Eintrag und warnt in der Konsole. Beispiel mit zwei Einträgen:
+  ungültiger Wert zeigt ebenfalls diesen Eintrag und warnt in der Konsole. Beispiel mit zwei Einträgen — das Panel
+  für Superuser und die Gruppe „Verwaltung“, Rechnungen für alle:
 
   ```yaml
   PAPERLAISS_MENU_LINKS: >-
-    [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+    [{"label": "paperlaiss", "url": "/paperlaiss/", "groups": ["Verwaltung"]},
      {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
   ```
 - Bei *Alle auswählen* über mehrere Seiten werden nur die sichtbaren markierten verarbeitet, und der

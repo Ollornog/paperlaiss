@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Menu links per Paperless group (T-43): each `PAPERLAISS_MENU_LINKS` entry takes an optional `"groups": ["Verwaltung", 7]`; the link shows to superusers and to members of one of the named Paperless groups, by name (any case) or ID, and `groups` replaces `admin`. For an installation whose main user is no superuser but in a group the panel admits: `admin: true` hid the link from him, no `admin` showed it to co-users the panel rejects. Example: `[{"label": "paperlaiss", "url": "/paperlaiss/", "groups": ["Verwaltung"]}, {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]`. Paperless' `/api/ui_settings/` names the user's groups as IDs only (checked against the 3.4.2 source and a 3.5.1 instance); names are resolved with one `/api/groups/` call per page, only when an entry names groups by name and the user is no superuser. A 403 there (no right to view groups) or any error: name entries stay hidden, ID entries still work, a console warning, no crash. An invalid `groups` (no list, nothing usable) means superusers only. Browser test `tests/test_browser_menu.py`: member by name and ID, also after a redraw with one lookup, non-member, superuser without lookup, 403, IDs only without lookup, user in no group (6 new checks, 18 in all; 8 mutations red).
+
 ## [0.21.0] - 2026-12-08
 
 ### Hinzugefügt
