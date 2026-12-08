@@ -3454,6 +3454,51 @@ _ffw = classify.felder_filtern([_F_BT, _F_ZS, _F_KF], {"Betrag": "EUR0.00", "Zah
                                                        "Kuendigungsfrist_Monate": 2}, "Frist von 2 Wochen")
 r.check("T-37 filter: the zero amount stays, the status and the weeks go, each with a reason",
         _ffw[0] == {"Betrag": "EUR0.00"} and set(_ffw[1]) == {"Zahlungsstatus", "Kuendigungsfrist_Monate"}, str(_ffw))
+# T-38: the amount of an invoice is its gross total, not the open remainder after instalments (owner 2026-12-08).
+_R1 = ("Stromschlussrechnung\nAbrechnungszeitraum 01.05.2026 bis 08.10.2026\nAbrechnungsbetrag brutto 149,21 EUR\n"
+       "bereits bezahlte Teilbeträge brutto - 130,00 EUR\nIhr fälliger Betrag 19,21 EUR\n"
+       "Wir werden den Gesamtbetrag am 09.12.2026 einziehen.\nRechnungsbetrag Strom netto 124,34 EUR")
+_R2 = ("| | Netto | USt | Brutto |\n| Gesamtbetrag | 126,39 | 25,28 | 151,67 |\n"
+       "| abzüglich bezahlter Teilbeträge | -83,15 | -16,64 | -99,79 |\n| Restforderung | 43,24 | 8,64 | 51,88 |")
+r.check("T-38 total: a remainder after paid instalments becomes the gross total from the text (lines and tables)",
+        classify.gesamt_statt_rest("EUR19.21", _R1) == "EUR149.21"
+        and classify.gesamt_statt_rest("19,21 €", _R1) == "EUR149.21"
+        and classify.gesamt_statt_rest("EUR51.88", _R2) == "EUR151.67"
+        and classify.gesamt_statt_rest("CHF51.88", _R2) == "CHF151.67")
+r.check("T-38 total: the total itself, a net amount, a date and zero stay as they are",
+        classify.gesamt_statt_rest("EUR149.21", _R1) is None
+        and classify.gesamt_statt_rest("EUR124.34", _R1) is None
+        and classify.gesamt_statt_rest("EUR19.21", _R1.replace("Abrechnungsbetrag brutto", "Gesamtbetrag netto")) is None
+        and classify.gesamt_statt_rest("EUR9.12", _R1 + "\nZahlungsbetrag 9.12.2026") is None
+        and classify.gesamt_statt_rest("EUR0.00", _R1) is None
+        and classify.gesamt_statt_rest("EUR0.00", "Gesamtgebühren 50,00 €\nZahlung 50,00 €\nGesamtsumme 0,00 €") is None
+        and classify._zeilen_betraege("am 09.12.2026 | 1.234,56 | -99,79") == [1234.56, 99.79])
+r.check("T-38 total: no paid instalments, totals that do not add up, a credit or no remainder label: no change",
+        classify.gesamt_statt_rest("EUR19.21", "Gesamtbetrag 149,21\nIhr fälliger Betrag 19,21") is None
+        and classify.gesamt_statt_rest("EUR19.21", _R1.replace("- 130,00", "- 120,00")) is None
+        and classify.gesamt_statt_rest("EUR19.21", _R1.replace("Ihr fälliger Betrag", "Hinweis")) is None
+        and classify.gesamt_statt_rest("EUR47.81", "Abrechnungsbetrag brutto 298,19\nbereits bezahlte Teilbeträge - 372,00\n"
+                                                  "Ihre Gutschrift -47,81") is None
+        and classify.gesamt_statt_rest("EUR39.98", "Rechnungsbetrag 39,98 €\nVergünstigungen / Guthaben -20,50 €\n"
+                                                  "Zu zahlender Betrag 39,98 €") is None)
+r.check("T-38 total: everything paid — a remainder of 0.00 becomes the total, the status 'open' still goes (T-37)",
+        classify.gesamt_statt_rest("EUR0.00", "Gesamtbetrag brutto 160,00\nbereits geleistete Abschläge -160,00\n"
+                                              "Zahlungsbetrag 0,00") == "EUR160.00"
+        and classify.felder_filtern([_F_BT, _F_ZS], {"Betrag": "EUR0.00", "Zahlungsstatus": "offen"},
+                                    "Gesamtbetrag brutto 160,00\nbereits geleistete Abschläge -160,00\nZahlungsbetrag 0,00")
+        == ({"Betrag": "EUR160.00"}, {"Zahlungsstatus": "Betrag 0,00 — nichts offen",
+                                      "Betrag": "offener Rest EUR0.00 statt Gesamtbetrag — EUR160.00 eingesetzt"}))
+_F_TX = {"id": 30, "name": "Notiz", "data_type": "string"}
+_ffg = classify.felder_filtern([_F_BT, _F_TX], {"Betrag": "EUR19.21", "Notiz": "19,21"}, _R1)
+_ffk = classify.felder_filtern([_F_BT], {"Betrag": "BEHALTEN"}, _R1)
+r.check("T-38 filter: the remainder in a monetary field becomes the total with a reason naming both; other types, "
+        "BEHALTEN untouched",
+        _ffg[0] == {"Betrag": "EUR149.21", "Notiz": "19,21"} and "EUR19.21" in _ffg[1].get("Betrag", "")
+        and "EUR149.21" in _ffg[1]["Betrag"] and set(_ffg[1]) == {"Betrag"}
+        and _ffk == ({"Betrag": "BEHALTEN"}, {}), str((_ffg, _ffk)))
+r.check("T-38 prompt: the field rule asks for the gross total, the remainder goes into summary",
+        "Gesamtbetrag der Rechnung (brutto), nicht den offenen Rest" in classify.FELDREGELN_ANWEISUNG
+        and "nenne in summary Gesamtbetrag und Rest" in classify.FELDREGELN_ANWEISUNG)
 # Two scans of one invoice: page 1 (letter) and the detail sheet ("Blatt 2"), the same labelled number.
 _S1 = ("Sehr geehrte Frau Muster,\nfür den Zeitraum vom 1. Mai 2026 bis 8. Oktober 2026 verrechnen wir:\n"
        "Kundennummer: 10800007\nVertragskonto: 41000017\nRechnung: 350000123\nGesamtbetrag 151,67\nZahlungsbetrag 51,88")
