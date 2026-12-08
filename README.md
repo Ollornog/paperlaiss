@@ -306,7 +306,10 @@ classifier uses it in three ways:
   month and year (a payslip's "8 / 99") counts as backed by the text; amounts keep the document's currency
   (DM → `DEM`) and German thousands points. Since 0.8: a one-page document counts the same way when the
   numbers only one side has look like misreadings (each has a near twin on the other side, the rest stays
-  within the tolerance) — a paper payslip against its digital original; a partial copy may sit anywhere in a
+  within the tolerance) — a paper payslip against its digital original; since 0.22 also a short document with
+  8 to 14 numbers, when each side has at most one number of its own, it is no date or billing month and the two
+  are near twins — a one-page notice against its paper scan (a hit is only marked, with the check tag and a
+  note, never merged or deleted); a partial copy may sit anywhere in a
   folder of letters (its salutation is one of the folder's); a customer number the model returns as a list
   is split and checked part by part, a cost centre ("Kostenstelle") is never one; the name similarity that
   picks the pass-2 candidates also looks at aliases, and a proposal that starts with a candidate's whole

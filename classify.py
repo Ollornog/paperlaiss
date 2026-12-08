@@ -3402,7 +3402,8 @@ def gleiche_kennzahlen(a, b, ocr=False, einseitig=False):
     # (ocr_zwillinge); a number of its own does not. A one-page payslip scanned from paper has 50 numbers and
     # misreads one or two (T-13: six such scans of digital originals were missed; over 1,700 documents no
     # false pair).
-    return ocr and ocr_gleich(a, b) and (not einseitig or ocr_zwillinge(a, b))
+    # With `ocr` also a short document and its scan below OCR_GLEICH_AB numbers (ocr_wenige, T-25).
+    return ocr and ((ocr_gleich(a, b) and (not einseitig or ocr_zwillinge(a, b))) or ocr_wenige(a, b))
 
 
 OCR_GLEICH_AB = 15
@@ -3457,6 +3458,20 @@ def ocr_zwillinge(a, b):
         if all(_zwilling(z, anderes) for z in eins) and sum(not _zwilling(z, eins) for z in anderes) <= grenze:
             return True
     return False
+
+
+OCR_WENIGE_AB = 8
+
+
+def ocr_wenige(a, b):
+    """A short document and its scan (T-25): below OCR_GLEICH_AB numbers ocr_gleich never applies, and one misread
+    number breaks the subset rule (a one-page social insurance notice with 12 numbers and its paper scan, one
+    nine-digit number read with a digit more and one wrong). Both have at least OCR_WENIGE_AB numbers, each side
+    has at most one number of its own, it is no date or billing month (two editions of a form differ there), and
+    the two are near twins (ocr_zwillinge: a form letter with a number of its own is no copy)."""
+    nur_a, nur_b = a - b, b - a
+    return (min(len(a), len(b)) >= OCR_WENIGE_AB and len(nur_a) <= 1 and len(nur_b) <= 1
+            and not any(_ist_datum(z) for z in nur_a | nur_b) and ocr_zwillinge(a, b))
 
 
 TEILKOPIE_AB = 8
