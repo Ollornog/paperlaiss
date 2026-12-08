@@ -317,7 +317,9 @@ Tags, kein Workflow:
   nach jedem Update erneut, nichts zu mergen.
 - Die Knöpfe rufen das Panel direkt (`POST /knopf`). Der Browser schickt die **Paperless-Sitzung**
   mit; das Panel fragt damit bei Paperless, welche Dokumente dieser Nutzer ändern darf
-  (`user_can_change`), und verarbeitet nur die. Ohne gültige Sitzung: 401.
+  (`user_can_change`), und verarbeitet nur die. Ohne gültige Sitzung: 401. Jeden anderen Fehler von
+  Paperless nennt es mit Status („Paperless lehnt die Anfrage ab: HTTP 400 (Bad Request)“, 502; gar keine
+  Antwort: „Paperless nicht erreichbar“) und schreibt ihn ins Log — nicht mehr als unbekannte Sitzung (bis 0.18).
 - `PAPERLAISS_URL` (Paperless-Container): wo der Browser das Panel erreicht. Hinter demselben
   Reverse-Proxy genügt ein Pfad (Vorgabe `/paperlaiss`, ohne Präfix ans Panel weitergereicht); auf
   einem eigenen Port die volle Adresse. Dann zusätzlich `PAPERLAISS_KNOPF_ORIGIN` (Panel-Container)
