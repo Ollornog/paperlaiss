@@ -6,9 +6,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-08
+
 ### Behoben
 
 - Duplicate detection tolerates two-digit years read by OCR (T-44): a photo of page 1 of a long notice was not found as a copy of the digital original because the OCR read the dates as `24.05.23` where the original has `24.05.2023`, so the date numbers differed. New `jahr_vierstellig` widens a two-digit year (up to 40 = 20xx, else 19xx); `kennzahlen(text, vierstellig=True)` uses it for the copy check (`dublette`) and the date order check (`gleiche_reihenfolge`); the content search still uses the spelling of the document. Another century, another day or another document stays no copy. Tests in `tests/test_classify.py` (3 checks, mutations red); also applied to the partial-copy check (`teilkopie`). Measured read-only on one installation (1,672 documents of one owner, 40,608 pairs sharing at least 5 numbers): no pair changes, in `dublette` (56 hits before and after) and in `teilkopie` (13 before and after), so no new false hit.
+
+### Geändert
+
+Patch-Release der Release-Automatik (Abbild neu gebaut).
 
 ## [0.22.0] - 2026-12-08
 
