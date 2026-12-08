@@ -2393,6 +2393,31 @@ r.check("T-12 rescan: a differing date means another edition; fewer than 15 numb
                                            "page_count": 2}]) is None
         and classify.dublette(" ".join(_zahlen[:12] + ["1.111,11"]), 1,
                               [{"id": 9, "content": " ".join(_zahlen[:12] + ["2.222,22"]), "page_count": 1}]) is None)
+# T-25: a short one-page notice (12 numbers, below OCR_GLEICH_AB) and its paper scan; the scan read one nine-digit
+# number with a digit more and one wrong. Before, neither the subset rule nor ocr_gleich applied.
+_mb = ["01.01.2025", "31.12.2025", "34.567,00", "1.234,56", "2.345,67", "3.456,78", "4.567,89", "5.678,90", "6.789,01",
+       "7.890,12", "98765432", "11571413"]
+_mb_orig = "Meldebescheinigung zur Sozialversicherung\n" + " ".join(_mb)
+_mb_scan = _mb_orig.replace("11571413", "711871413")
+r.check("T-25 short notice and its scan: one misread number (near twin), 12 numbers → copy",
+        len(classify.kennzahlen(_mb_orig)) == 12 and not classify.kennzahlen(_mb_scan) <= classify.kennzahlen(_mb_orig)
+        and classify.dublette(_mb_scan, 1, [{"id": 9, "title": "Original", "content": _mb_orig, "page_count": 1}])
+        == "wie Dokument 9 (Original)"
+        and classify.dublette(_mb_orig, 1, [{"id": 9, "title": "Scan", "content": _mb_scan, "page_count": 1}])
+        == "wie Dokument 9 (Scan)"
+        and not classify.gleiche_kennzahlen(classify.kennzahlen(_mb_scan), classify.kennzahlen(_mb_orig))   # without ocr: strict
+        and classify.gleiche_kennzahlen(classify.kennzahlen(_mb_scan), classify.kennzahlen(_mb_orig), ocr=True))
+r.check("T-25 short notice: a number of its own, two differing numbers, a differing date or fewer than 8 numbers stay "
+        "no copy",
+        classify.dublette(_mb_orig.replace("11571413", "44449999"), 1, [{"id": 9, "content": _mb_orig, "page_count": 1}]) is None
+        and classify.dublette(_mb_scan.replace("1.234,56", "1.284,56"), 1,
+                              [{"id": 9, "content": _mb_orig, "page_count": 1}]) is None
+        and classify.dublette(_mb_orig.replace("31.12.2025", "30.12.2025"), 1,
+                              [{"id": 9, "content": _mb_orig, "page_count": 1}]) is None
+        and classify.dublette(" ".join(_mb[5:]).replace("11571413", "711871413"), 1,
+                              [{"id": 9, "content": " ".join(_mb[5:]), "page_count": 1}]) is None
+        and classify.dublette(" ".join(_mb[4:]).replace("11571413", "711871413"), 1,
+                              [{"id": 9, "content": " ".join(_mb[4:]), "page_count": 1}]) is not None)
 # 2. Two correction slips of one day differ only in the billing month.
 _korr = "Verdienstabrechnung Erstellungsdatum 05.05.2005 Abrechnungsmonat {} Personal-Nr. 04711 59,83 5,38 65,21 0,00 1234567 10010010 01.09.2004"
 r.check("T-12 billing month: part of the numbers, not the tail of a full date; two months are no copy",

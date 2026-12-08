@@ -257,7 +257,10 @@ Stammdatensystem, ein Skript). Der Klassifizierer nutzt das dreifach:
   keinen Wert, der eine enthält, und bei den Typen aus `arbeitgeber_typen` füllt die KI die Felder aus
   `arbeitgeber_ohne_felder` nie. Mit `tag_ausschluss` schließt ein Tag andere aus (außer ein Muster steht
   im Text). Eine Dublette zählt auch, wenn die Zahlen des einen Textes die des anderen bis auf wenige
-  enthalten, die die OCR verloren hat (Scan eines digitalen Originals); ein Dokument mit weniger Seiten,
+  enthalten, die die OCR verloren hat (Scan eines digitalen Originals); seit 0.22 auch ein kurzes Dokument mit
+  8 bis 14 Zahlen, wenn jede Seite höchstens eine eigene Zahl hat, diese kein Datum und kein Abrechnungsmonat
+  ist und beide nahe Zwillinge sind (einseitiger Bescheid gegen seinen Papierscan). Ein Treffer wird nur
+  markiert (Prüf-Tag und Notiz), nie zusammengeführt oder gelöscht. Ein Dokument mit weniger Seiten,
   dessen Zahlen alle in einem längeren stehen, ist eine **Teilkopie**. Kandidaten kommen aus „ähnliche
   Dokumente“ und einer Inhaltssuche nach den zwei größten Beträgen. Ein Seitenkopf auf jeder Seite ist
   keine OCR-Schleife, und „Seite x von y“ ist vollständig, wenn alle Seiten 1 … y genannt sind (überlanger
