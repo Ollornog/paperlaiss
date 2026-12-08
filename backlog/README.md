@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 25/38 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 26/40 erledigt
 
 ## Aufgaben
 
@@ -49,6 +49,8 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-36](T-36-sheet-counter-blatt-n-von-m-is-not-a-page-count.md)** Sheet counter 'Blatt n von m' is not a page count · M-1
 * ☑ **[T-37](T-37-utility-documents-date-term-notice-period-and-mult.md)** Utility documents: date, term, notice period and multi-scan invoices · M-1
 * ☐ **[T-38](T-38-utility-rules-the-model-follows-measure-them-and-s.md)** Utility rules the model follows: measure them and settle the amount field · M-1
+* ☑ **[T-39](T-39-delete-button-for-non-owners-who-may-change-the-do.md)** Delete button for non-owners who may change the document · M-1
+* ☐ **[T-40](T-40-bulk-delete-for-non-owners-via-single-deletes.md)** Bulk delete for non-owners via single deletes · M-1
 
 ## Entscheidungen (ADR)
 

@@ -365,6 +365,15 @@ Daneben steht im Menü **Actions** ein zweiter Eintrag, **Export**. Der Dialog b
   folgen `PAPERLESS_TIME_ZONE`, sonst `TZ`. Das Panel muss als ein Prozess laufen (Aufträge liegen im
   Speicher).
 
+**Löschen für Nicht-Besitzer** (seit 0.19, dasselbe Knopf-Skript, kein Aufruf ans Panel): Paperless zeigt seinen
+Knopf *Löschen* in der Dokumentansicht jedem mit dem globalen Recht, Dokumente zu löschen, sperrt ihn aber für
+alle außer dem Besitzer — obwohl das Backend einen einzelnen `DELETE /api/documents/<id>/` mit dem Objektrecht
+durchlässt. Das Skript gibt diesen vorhandenen Knopf frei, wenn der Nutzer das Dokument ändern darf
+(`user_can_change`, einmal je Seite mit seiner Sitzung gefragt) und nicht Besitzer ist; der Tooltip sagt es. Der
+Klick ist Paperless' eigener Ablauf — Bestätigung, Einzel-DELETE, Papierkorb; verweigert das Backend (403), zeigt
+Paperless seinen Fehler. Für Besitzer und Superuser ändert sich nichts. Das Massenlöschen in der Dokumentliste
+bleibt gesperrt: `bulk_edit` mit `delete` verlangt den Besitz aller gewählten Dokumente.
+
 ### Vorab-Schritte: übergroße Seitenbilder, leere Seiten, kopfüber liegende Seiten, Mails als Dokument (optional)
 
 `deploy/vorab/vorab.py` ist der Einstieg für `PAPERLESS_PRE_CONSUME_SCRIPT` (Paperless nimmt nur ein

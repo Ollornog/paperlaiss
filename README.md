@@ -425,6 +425,15 @@ A second entry, **Export**, sits next to it in the **Actions** menu. Its dialog 
   links; unset: the address of the Paperless page that called, same origin only). Times follow
   `PAPERLESS_TIME_ZONE`, otherwise `TZ`. The panel must run as a single process (jobs live in memory).
 
+**Delete for non-owners** (since 0.19, same button script, no panel call): Paperless renders its *Delete* button
+in the document view for everyone with the global right to delete documents, but disables it unless the user
+owns the document — although the backend lets a single `DELETE /api/documents/<id>/` through with the object
+permission. The script enables that existing button when the user may change the document
+(`user_can_change`, asked once per page with the user's session) and is not the owner; the tooltip says so. The
+click is Paperless' own flow — confirmation, single DELETE, trash; if the backend refuses (403), Paperless shows
+its error. Owners and superusers see no change. Bulk delete in the document list stays disabled: `bulk_edit`
+with `delete` requires owning every selected document.
+
 ### Pre-consume steps: oversized page images, blank pages, upside-down pages, mails as documents (optional)
 
 `deploy/vorab/vorab.py` is the entry for `PAPERLESS_PRE_CONSUME_SCRIPT` (Paperless takes only one

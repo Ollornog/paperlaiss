@@ -6,6 +6,8 @@
  * Dokumentliste:   Einträge „KI" und „Export" im Menü „Actions" der Mehrfachauswahl. Export:
  *                  ein PDF (optional Seitenzahlen, Inhaltsverzeichnis) oder einzeln (Dateiname aus
  *                  Vorlage, Nummer, Sortierung, optional ZIP und Verzeichnis-PDF).
+ * Löschen:         der vorhandene Löschen-Knopf der Dokumentansicht wird auch für Nicht-Besitzer frei, die
+ *                  das Dokument ändern dürfen (T-39); Paperless' eigener Ablauf entscheidet.
  * Korrespondent:   Abschnitt „paperlaiss" im Bearbeiten-Dialog — Kontext, Aliase, Domains usw.,
  *                  mit KI-Knopf, der sie aus den Dokumenten vorschlägt (übernommen erst nach Haken),
  *                  die der Klassifizierer beim Zuordnen nutzt; gespeichert mit „Save".
@@ -907,7 +909,41 @@
     einstellungen.parentNode.insertBefore(a, einstellungen);
   }
 
-  function alles() { einfuegenDetail(); einfuegenListe(); einfuegenKorr(); einfuegenProfil(); }
+  // ---------- Löschen für Nicht-Besitzer, die das Dokument ändern dürfen (T-39) ----------
+  // Paperless 3.5 rendert den Knopf „Löschen" der Dokumentansicht für jeden mit dem globalen Recht
+  // delete_document, setzt ihn aber `disabled`, solange man nicht Besitzer ist (`!userIsOwner`, Superuser
+  // zählen als Besitzer). Das Backend lässt den Einzel-DELETE `/api/documents/<id>/` dagegen auch mit dem
+  // Objektrecht delete_document durch. Die API verrät dieses Recht nicht (`permissions` zeigt view/change), also:
+  // frei, wenn der Nutzer das Dokument ändern darf (`user_can_change`). Der Klick ist danach Paperless' eigener
+  // Ablauf — Bestätigung, Einzel-DELETE, Papierkorb; verweigert das Backend (403), zeigt Paperless seinen Fehler.
+  // Nichts für Besitzer und Superuser (der Knopf ist schon frei) und nichts an der Massenauswahl: `bulk_edit`
+  // mit `delete` verlangt im Backend den Besitz aller Dokumente.
+  const LOESCH_RECHT = {};   // Dokument-ID → Promise<bool>: darf ändern (einmal je Seite gefragt)
+  const loeschKnopf = () => document.querySelector("pngx-document-detail button.btn-outline-danger.me-md-4");
+
+  async function freigebenLoeschen() {
+    const id = dokId();
+    const b = id && loeschKnopf();
+    if (!b || !b.disabled) return;
+    if (!(id in LOESCH_RECHT)) {
+      LOESCH_RECHT[id] = fetch(new URL("api/documents/" + id + "/?fields=id,user_can_change", document.baseURI).href,
+        { credentials: "include", headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d) => d.user_can_change === true)
+        .catch(() => false);
+    }
+    const darf = await LOESCH_RECHT[id];
+    const jetzt = loeschKnopf();   // Angular kann inzwischen neu gezeichnet haben
+    if (!darf || !jetzt || !jetzt.disabled || dokId() !== id) return;
+    jetzt.disabled = false;
+    jetzt.classList.add(MARKE + "-loeschen");
+    jetzt.title = "paperlaiss: frei, weil du das Dokument ändern darfst — ob gelöscht wird, entscheidet Paperless";
+  }
+
+  function alles() { einfuegenDetail(); einfuegenListe(); einfuegenKorr(); einfuegenProfil(); freigebenLoeschen(); }
   new MutationObserver(alles).observe(document.documentElement, { childList: true, subtree: true });
+  // Angular setzt `disabled` neu, wenn sich die Bindung ändert (etwa nach dem Laden des Dokuments) — ohne neues Element.
+  new MutationObserver(freigebenLoeschen).observe(document.documentElement,
+    { attributes: true, attributeFilter: ["disabled"], subtree: true });
   alles();
 })();
