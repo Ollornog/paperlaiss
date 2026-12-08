@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-08
+
 ### Hinzugefügt
 
 - Duplicates between a digital original and its scan also for short documents (T-25, owner: only mark): below 15 numbers neither the subset rule nor `ocr_gleich` applied, so one misread number hid the pair. New `ocr_wenige` (in `gleiche_kennzahlen`, used by `dublette`): both sides have at least 8 numbers (`OCR_WENIGE_AB`), each side at most one number of its own, that number is no date or billing month, and the two are near twins (`ocr_zwillinge`). A hit is marked as before (finding "Dublette", check tag and note), never merged or deleted. Measured read-only on one installation (802 documents of one owner, 446 pairs sharing at least 70 % of their numbers): one new hit — a one-page social insurance notice and its paper scan, a nine-digit number read with a digit more and one wrong — and no other pair changes (25 duplicates found before and after). Not covered yet: a photo of the first page of a longer notice whose date the OCR read with a two-digit year. Tests in `tests/test_classify.py` (2 checks, synthetic data; 7 mutations red).
