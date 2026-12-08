@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Bulk delete for non-owners who may change the documents (T-40): Paperless 3.5 disables the *Delete* button of the document list's bulk editor as soon as a selected document of the page is not the user's (`!userOwnsAll`; no owner and superusers count as owner), and its request `POST /api/documents/delete/` needs ownership of every document, while the single `DELETE /api/documents/<id>/` checks the object permission. The button script (`paperlaiss-knoepfe.js`, no panel call) enables that existing button when every selected document of the page is the user's or carries `user_can_change` (owner and right heard from Paperless' own list response, user and confirmation setting from `/api/ui_settings/`; asked with the user's session only if not heard). A click opens Paperless' own confirmation; its confirm button is redirected: own documents go as before to `POST /api/documents/delete/` (only those), foreign ones one single DELETE each with the CSRF token of Paperless' cookie — the backend decides per document, Paperless' bulk request over foreign documents is never sent. Refusals (403 no right, 404 not found, own documents still there after the background task) are listed per document; counted is only what is gone. If anything was deleted, the page reloads and shows the result again. A selected document without `user_can_change` keeps the button disabled; owners, superusers and an all-own selection: no request, no change. Confirmations switched off in Paperless: the click deletes straight away. Selection changes, Angular setting `disabled` again and redraws are followed. Browser test `tests/test_browser_massenloeschen.py` (headless Chrome over a local HTTP server, stand-in for Paperless' list, bulk editor, confirmation and API: owner, superuser, mixed with the right, partial 403/404, all refused, bulk task without effect, no right, selection changes, confirmations off, cancel, list not heard; 19 checks, 17 mutations red).
+
 ## [0.19.0] - 2026-12-08
 
 ### Hinzugefügt

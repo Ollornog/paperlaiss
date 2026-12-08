@@ -7,7 +7,9 @@
  *                  ein PDF (optional Seitenzahlen, Inhaltsverzeichnis) oder einzeln (Dateiname aus
  *                  Vorlage, Nummer, Sortierung, optional ZIP und Verzeichnis-PDF).
  * Löschen:         der vorhandene Löschen-Knopf der Dokumentansicht wird auch für Nicht-Besitzer frei, die
- *                  das Dokument ändern dürfen (T-39); Paperless' eigener Ablauf entscheidet.
+ *                  das Dokument ändern dürfen (T-39); Paperless' eigener Ablauf entscheidet. Der Löschen-Knopf
+ *                  der Massenauswahl ebenso (T-40): nach Paperless' Bestätigung eigene Dokumente gesammelt,
+ *                  fremde einzeln per DELETE, Abgelehntes in der Meldung, danach lädt die Liste neu.
  * Korrespondent:   Abschnitt „paperlaiss" im Bearbeiten-Dialog — Kontext, Aliase, Domains usw.,
  *                  mit KI-Knopf, der sie aus den Dokumenten vorschlägt (übernommen erst nach Haken),
  *                  die der Klassifizierer beim Zuordnen nutzt; gespeichert mit „Save".
@@ -233,6 +235,7 @@
       if (!/\/api\/documents\/?$/.test(u.pathname) || !u.searchParams.has("page")) return;
       const j = typeof text === "string" ? JSON.parse(text) : text;
       if (!j || typeof j.count !== "number" || !Array.isArray(j.results)) return;
+      j.results.forEach(infoMerken);
       NICHT_FILTER.forEach((k) => u.searchParams.delete(k));
       LISTEN.unshift({ seite: j.results.map((d) => d.id), abfrage: u.searchParams.toString(), anzahl: j.count });
       LISTEN.length = Math.min(LISTEN.length, 5);
@@ -275,12 +278,12 @@
       X.open = function (methode, url) { this.__plUrl = String(url); return open.apply(this, arguments); };
       X.send = function (body) {
         if (this.__plUrl) auswahlMerken(this.__plUrl, body);
-        if (this.__plUrl && this.__plUrl.indexOf("documents") >= 0) {
+        if (this.__plUrl && (this.__plUrl.indexOf("documents") >= 0 || this.__plUrl.indexOf("ui_settings") >= 0)) {
           this.addEventListener("load", () => {
             try {
               const t = this.responseType === "json" ? this.response
                 : (this.responseType === "" || this.responseType === "text") ? this.responseText : null;
-              if (t) listeMerken(this.responseURL || this.__plUrl, t);
+              if (t) { listeMerken(this.responseURL || this.__plUrl, t); nutzerMerken(this.responseURL || this.__plUrl, t); }
             } catch (e) { /* nichts */ }
           });
         }
@@ -297,8 +300,9 @@
         const p = f.apply(this, arguments);
         try {
           const url = typeof eingabe === "string" ? eingabe : (eingabe && eingabe.url) || "";
-          if (url.indexOf("documents") >= 0) {
-            p.then((r) => r.clone().text().then((t) => listeMerken(r.url || url, t))).catch(() => {});
+          if (url.indexOf("documents") >= 0 || url.indexOf("ui_settings") >= 0) {
+            p.then((r) => r.clone().text().then((t) => { listeMerken(r.url || url, t); nutzerMerken(r.url || url, t); }))
+              .catch(() => {});
           }
         } catch (e) { /* nichts */ }
         return p;
@@ -916,8 +920,7 @@
   // Objektrecht delete_document durch. Die API verrät dieses Recht nicht (`permissions` zeigt view/change), also:
   // frei, wenn der Nutzer das Dokument ändern darf (`user_can_change`). Der Klick ist danach Paperless' eigener
   // Ablauf — Bestätigung, Einzel-DELETE, Papierkorb; verweigert das Backend (403), zeigt Paperless seinen Fehler.
-  // Nichts für Besitzer und Superuser (der Knopf ist schon frei) und nichts an der Massenauswahl: `bulk_edit`
-  // mit `delete` verlangt im Backend den Besitz aller Dokumente.
+  // Nichts für Besitzer und Superuser (der Knopf ist schon frei). Die Massenauswahl regelt der nächste Abschnitt (T-40).
   const LOESCH_RECHT = {};   // Dokument-ID → Promise<bool>: darf ändern (einmal je Seite gefragt)
   const loeschKnopf = () => document.querySelector("pngx-document-detail button.btn-outline-danger.me-md-4");
 
@@ -940,10 +943,242 @@
     jetzt.title = "paperlaiss: frei, weil du das Dokument ändern darfst — ob gelöscht wird, entscheidet Paperless";
   }
 
-  function alles() { einfuegenDetail(); einfuegenListe(); einfuegenKorr(); einfuegenProfil(); freigebenLoeschen(); }
+  // ---------- Massenlöschen für Nicht-Besitzer, die die Dokumente ändern dürfen (T-40) ----------
+  // Paperless 3.5 setzt den Knopf „Löschen" der Massenauswahl `disabled`, sobald unter den markierten Dokumenten
+  // der Seite eines ist, das man nicht besitzt (`!userOwnsAll`; ohne Besitzer und für Superuser gilt man als
+  // Besitzer). Sein Klick schickt `POST /api/documents/delete/`, und das Backend verlangt dort den Besitz ALLER
+  // Dokumente. Der Einzel-DELETE `/api/documents/<id>/` prüft dagegen das Objektrecht delete_document.
+  // Also: Der Knopf wird frei, wenn jedes markierte Dokument der Seite eigenes ist oder `user_can_change` trägt.
+  // Ein Klick öffnet Paperless' eigene Bestätigung; erst „In den Papierkorb" wird umgeleitet: eigene Dokumente
+  // gehen wie bisher gesammelt an `POST /api/documents/delete/`, fremde einzeln per DELETE — jedes entscheidet das
+  // Backend. Abgelehnte (403/404 …) stehen in der Meldung, gezählt wird nur, was wirklich weg ist; danach lädt die
+  // Seite neu. Besitzer, Superuser und ganz eigene Auswahl: kein Eingriff, keine Anfrage — Paperless' Ablauf.
+  const INFO = {};            // Dokument-ID → {owner, darf}: mitgehört aus Paperless' Listen oder einmal gefragt
+  let NUTZER = null;          // {id, superuser, bestaetigen} aus /api/ui_settings/ (mitgehört, sonst gefragt)
+  let nutzerFrage = null;
+  let UMLEITUNG = null;       // {seit, dialog}: Paperless' Bestätigung gehört zu einem umgeleiteten Klick
+  const MASSEN_SEL = "pngx-bulk-editor button.btn-outline-danger";
+  const massenKnopf = () => document.querySelector(MASSEN_SEL);
+  const ERGEBNIS = MARKE + "-ergebnis";
+
+  function infoMerken(d) {
+    if (!d || typeof d.id !== "number" || !("owner" in d) || !("user_can_change" in d)) return;
+    INFO[d.id] = { owner: d.owner == null ? null : d.owner, darf: d.user_can_change === true };
+  }
+  function nutzerAus(j) {
+    if (!j || !j.user || typeof j.user.id !== "number") return null;
+    const be = j.settings && j.settings.bulk_edit;
+    return { id: j.user.id, superuser: j.user.is_superuser === true,
+             bestaetigen: !(be && (be.confirmation_dialogs === false || be.confirmation_dialogs === "false")) };
+  }
+  function nutzerMerken(url, text) {
+    try {
+      if (!/\/api\/ui_settings\/?$/.test(new URL(url, location.href).pathname)) return;
+      const n = nutzerAus(typeof text === "string" ? JSON.parse(text) : text);
+      if (n) NUTZER = n;
+    } catch (e) { /* keine Einstellungen — nichts merken */ }
+  }
+  async function nutzer() {
+    if (NUTZER) return NUTZER;
+    if (!nutzerFrage) {
+      nutzerFrage = fetch(new URL("api/ui_settings/", document.baseURI).href,
+        { credentials: "include", headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null)).then((j) => { NUTZER = NUTZER || nutzerAus(j); return NUTZER; })
+        .catch(() => null).finally(() => { nutzerFrage = null; });
+    }
+    return nutzerFrage;
+  }
+  const eigen = (id, n) => !!INFO[id] && (INFO[id].owner === null || INFO[id].owner === n.id);
+
+  // Besitzer und Recht für IDs, die keine Liste genannt hat — mit der Sitzung des Nutzers, in Blöcken.
+  async function infoHolen(ids) {
+    const fehlt = ids.filter((id) => !INFO[id]);
+    for (let i = 0; i < fehlt.length; i += 100) {
+      const block = fehlt.slice(i, i + 100);
+      const u = new URL("api/documents/", document.baseURI);
+      u.searchParams.set("id__in", block.join(","));
+      u.searchParams.set("fields", "id,owner,user_can_change");
+      u.searchParams.set("page_size", String(block.length));
+      const r = await fetch(u.href, { credentials: "include", headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error("Paperless antwortet " + r.status);
+      ((await r.json()).results || []).forEach(infoMerken);
+    }
+  }
+
+  // Die angehakten Dokumente der Seite — dieselbe Menge, über die Paperless `userOwnsAll` bildet.
+  const markiertSichtbar = () => sichtbareKaestchen().filter((k) => k.an).map((k) => k.id);
+
+  function massenSperren(b, sperren) {
+    b.classList.remove(MARKE + "-loeschen");
+    b.removeAttribute("title");
+    if (sperren) b.disabled = true;
+  }
+
+  let massenPlan = null;
+  function planeMassen() {
+    if (massenPlan) return;
+    massenPlan = setTimeout(() => { massenPlan = null; freigebenMassen(); }, 30);
+  }
+
+  async function freigebenMassen() {
+    const b = massenKnopf();
+    if (!b) return;
+    const unser = b.classList.contains(MARKE + "-loeschen");
+    if (!b.disabled && !unser) return;                     // Paperless hat ihn selbst frei: Normalfall
+    const sel = markiertSichtbar();
+    if (!sel.length) { if (unser) massenSperren(b, true); return; }
+    const n = await nutzer();
+    if (!n || n.superuser) return;
+    try { await infoHolen(sel); } catch (e) { return; }
+    const jetzt = massenKnopf();
+    if (!jetzt || markiertSichtbar().join() !== sel.join()) { planeMassen(); return; }   // Auswahl geändert
+    const fremd = sel.filter((id) => !eigen(id, n));
+    const erlaubt = fremd.every((id) => INFO[id] && INFO[id].darf);
+    const istUnser = jetzt.classList.contains(MARKE + "-loeschen");
+    if (fremd.length && erlaubt) {
+      if (jetzt.disabled) jetzt.disabled = false;
+      if (!istUnser) {
+        jetzt.classList.add(MARKE + "-loeschen");
+        jetzt.title = "paperlaiss: frei, weil du die markierten Dokumente ändern darfst — fremde werden einzeln " +
+          "gelöscht, ob gelöscht wird, entscheidet Paperless je Dokument";
+      }
+    } else if (istUnser) {
+      massenSperren(jetzt, fremd.length > 0);              // ganz eigene Auswahl: Paperless' Zustand (frei)
+    }
+  }
+
+  function csrfKopf() {
+    const m = document.querySelector('meta[name="cookie_prefix"]');
+    const name = (m ? m.getAttribute("content") || "" : "") + "csrftoken";
+    const c = document.cookie.split(";").map((x) => x.trim()).find((x) => x.indexOf(name + "=") === 0);
+    return c ? { "X-CSRFToken": decodeURIComponent(c.slice(name.length + 1)) } : {};
+  }
+  const GRUND = { 403: "kein Recht", 404: "nicht gefunden" };
+
+  async function massenLoeschen(ids) {
+    const n = await nutzer();
+    if (!n) { meldung("paperlaiss: Benutzer nicht lesbar — nichts gelöscht", "warning"); return; }
+    try { await infoHolen(ids); } catch (e) {
+      meldung("paperlaiss: Rechte nicht lesbar — nichts gelöscht (" + e.message + ")", "warning"); return;
+    }
+    const eigene = ids.filter((id) => eigen(id, n));
+    const fremde = ids.filter((id) => !eigen(id, n));
+    const weg = [], fehler = [];
+    const kopf = Object.assign({ Accept: "application/json" }, csrfKopf());
+    meldung(`paperlaiss: ${ids.length} Dokumente werden gelöscht …`, "info");
+    if (eigene.length) {
+      // Wie bisher: Paperless' Sammel-Löschen, nur mit den eigenen Dokumenten. Es läuft als Auftrag im Hintergrund;
+      // gezählt wird, was danach in der Liste fehlt.
+      let status = 0;
+      try {
+        const r = await fetch(new URL("api/documents/delete/", document.baseURI).href, {
+          method: "POST", credentials: "include", headers: Object.assign({ "Content-Type": "application/json" }, kopf),
+          body: JSON.stringify({ documents: eigene, from_webui: true }) });
+        status = r.status;
+      } catch (e) { status = 0; }
+      if (status >= 200 && status < 300) {
+        let da = eigene;
+        for (let i = 0; i < 30 && da.length; i++) {
+          await pause(i ? 1000 : 300);
+          try {
+            const u = new URL("api/documents/", document.baseURI);
+            u.searchParams.set("id__in", eigene.join(","));
+            u.searchParams.set("fields", "id");
+            u.searchParams.set("page_size", String(eigene.length));
+            const r = await fetch(u.href, { credentials: "include", headers: { Accept: "application/json" } });
+            if (r.ok) da = ((await r.json()).results || []).map((d) => d.id);
+          } catch (e) { /* nächster Versuch */ }
+        }
+        eigene.forEach((id) => (da.indexOf(id) < 0 ? weg.push(id) : fehler.push({ id, grund: "noch da (Auftrag läuft oder scheiterte)" })));
+      } else {
+        eigene.forEach((id) => fehler.push({ id, grund: status ? String(status) : "keine Antwort" }));
+      }
+    }
+    for (const id of fremde) {
+      try {
+        const r = await fetch(new URL("api/documents/" + id + "/", document.baseURI).href,
+          { method: "DELETE", credentials: "include", headers: kopf });
+        if (r.ok) weg.push(id);
+        else fehler.push({ id, grund: r.status + (GRUND[r.status] ? " " + GRUND[r.status] : "") });
+      } catch (e) { fehler.push({ id, grund: "keine Antwort" }); }
+    }
+    let text = `paperlaiss: ${weg.length} von ${ids.length} Dokumenten in den Papierkorb verschoben`;
+    if (fehler.length) {
+      text += ` — nicht gelöscht: ` + fehler.slice(0, 20).map((f) => `#${f.id} (${f.grund})`).join(", ") +
+        (fehler.length > 20 ? ` und ${fehler.length - 20} weitere` : "");
+    }
+    const art = !fehler.length ? "success" : weg.length ? "warning" : "danger";
+    if (!weg.length) { meldung(text, art); return; }
+    // Liste neu laden: Paperless baut Liste und Auswahl frisch vom Server; die Meldung erscheint danach wieder.
+    try { sessionStorage.setItem(ERGEBNIS, JSON.stringify({ text, art })); } catch (e) { /* dann ohne Meldung */ }
+    meldung(text, art);
+    location.reload();
+  }
+
+  function ergebnisZeigen() {
+    try {
+      const e = JSON.parse(sessionStorage.getItem(ERGEBNIS) || "null");
+      sessionStorage.removeItem(ERGEBNIS);
+      if (e && e.text) meldung(e.text, e.art);
+    } catch (e) { /* nichts */ }
+  }
+
+  // Klicks: der freigeschaltete Knopf und Paperless' Bestätigung dazu (Capture — vor Angulars eigenem Handler).
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    const dlg = UMLEITUNG && UMLEITUNG.dialog;
+    if (dlg && dlg.contains(t)) {
+      const knopf = t.closest("button");
+      if (knopf && knopf.classList.contains("btn-danger")) {
+        e.stopImmediatePropagation();                       // nie Paperless' Sammel-Löschen über fremde Dokumente
+        e.preventDefault();
+        if (UMLEITUNG.fertig || knopf.disabled) return;     // Doppelklick: schon unterwegs
+        UMLEITUNG.fertig = true;
+        const abbrechen = dlg.querySelector(".modal-footer button.btn-outline-secondary") || dlg.querySelector(".btn-close");
+        if (abbrechen) abbrechen.click();                  // Paperless schließt seinen Dialog selbst
+        mehrfach(massenLoeschen);
+      } else if (knopf && !UMLEITUNG.fertig) {
+        UMLEITUNG = null;                                   // Abbrechen/Schließen: Paperless' Ablauf
+      }
+      return;
+    }
+    const b = t.closest(MASSEN_SEL);
+    if (b && b.classList.contains(MARKE + "-loeschen") && !b.disabled && NUTZER) {
+      const sel = markiertSichtbar();
+      if (!sel.some((id) => !eigen(id, NUTZER))) return;  // ganz eigene Auswahl: Paperless löscht selbst
+      if (NUTZER.bestaetigen) {
+        UMLEITUNG = { seit: Date.now(), dialog: null, fertig: false };   // Paperless öffnet seine Bestätigung
+      } else {
+        e.stopImmediatePropagation();                       // ohne Bestätigung eingestellt: gleich umleiten
+        e.preventDefault();
+        mehrfach(massenLoeschen);
+      }
+      return;
+    }
+    planeMassen();                                          // Auswahl kann sich geändert haben
+  }, true);
+  document.addEventListener("change", planeMassen, true);
+
+  function bestaetigungFinden() {
+    if (!UMLEITUNG) return;
+    if (UMLEITUNG.dialog) {
+      if (!UMLEITUNG.dialog.isConnected) UMLEITUNG = null;
+      return;
+    }
+    const d = Array.from(document.querySelectorAll("pngx-confirm-dialog")).find((x) => !x.hasAttribute("data-" + MARKE));
+    if (d) { d.setAttribute("data-" + MARKE, "loeschen"); UMLEITUNG.dialog = d; }
+    else if (Date.now() - UMLEITUNG.seit > 3000) UMLEITUNG = null;
+  }
+
+  function alles() {
+    einfuegenDetail(); einfuegenListe(); einfuegenKorr(); einfuegenProfil(); freigebenLoeschen();
+    bestaetigungFinden(); planeMassen();
+  }
   new MutationObserver(alles).observe(document.documentElement, { childList: true, subtree: true });
   // Angular setzt `disabled` neu, wenn sich die Bindung ändert (etwa nach dem Laden des Dokuments) — ohne neues Element.
-  new MutationObserver(freigebenLoeschen).observe(document.documentElement,
+  new MutationObserver(() => { freigebenLoeschen(); planeMassen(); }).observe(document.documentElement,
     { attributes: true, attributeFilter: ["disabled"], subtree: true });
+  ergebnisZeigen();
   alles();
 })();

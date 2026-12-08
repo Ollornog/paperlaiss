@@ -431,8 +431,18 @@ owns the document — although the backend lets a single `DELETE /api/documents/
 permission. The script enables that existing button when the user may change the document
 (`user_can_change`, asked once per page with the user's session) and is not the owner; the tooltip says so. The
 click is Paperless' own flow — confirmation, single DELETE, trash; if the backend refuses (403), Paperless shows
-its error. Owners and superusers see no change. Bulk delete in the document list stays disabled: `bulk_edit`
-with `delete` requires owning every selected document.
+its error. Owners and superusers see no change.
+
+**Bulk delete for non-owners** (same button script, no panel call): Paperless disables the *Delete* button of the
+document list's bulk editor as soon as a selected document is not the user's, and its bulk request
+(`POST /api/documents/delete/`) needs ownership of every document. The script enables that existing button when
+every selected document of the page is the user's or may be changed by them (`user_can_change`, heard from
+Paperless' own list response). A click opens Paperless' own confirmation; confirming it deletes the user's own
+documents as before through Paperless' bulk delete and the others one `DELETE /api/documents/<id>/` each — the
+backend decides per document. Refusals (403, 404 …) are listed in the message, counted is only what is really gone
+(own documents: checked after the background task), then the page reloads and shows the result again. A selection
+with a document the user may not change keeps the button disabled; owners, superusers and an all-own selection see
+Paperless' unchanged flow. If confirmations are switched off in Paperless' settings, the click deletes straight away.
 
 ### Pre-consume steps: oversized page images, blank pages, upside-down pages, mails as documents (optional)
 
