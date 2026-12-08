@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 33/43 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 33/44 erledigt
 
 ## Aufgaben
 
@@ -54,6 +54,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☐ **[T-41](T-41-utility-leftovers-fixed-term-product-sheet-next-to.md)** Utility leftovers: fixed-term product sheet next to an open-ended contract, topic tag exclusion per installation · M-1
 * ☑ **[T-42](T-42-links-in-paperless-profile-menu-configurable-per-i.md)** Links in Paperless' profile menu, configurable per installation · M-1
 * ☑ **[T-43](T-43-menu-links-per-paperless-group.md)** Menu links per Paperless group · M-1
+* ☐ **[T-44](T-44-duplicate-detection-tolerate-two-digit-years-read.md)** Duplicate detection: tolerate two-digit years read by OCR · M-1
 
 ## Entscheidungen (ADR)
 
