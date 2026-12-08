@@ -454,6 +454,22 @@ def knopf_rechte(antwort, gewuenscht):
     return [d for d in gewuenscht if d in darf], [d for d in gewuenscht if d not in darf]
 
 
+def paperless_fehler(code, grund=""):
+    """HTTP status and message for the browser when a request to Paperless with the user's session failed.
+
+    `code` is Paperless' HTTP status, None when Paperless did not answer at all; `grund` its reason or the
+    connection error. Only 401 and 403 mean the session: Paperless answers an unknown session with 403. Until
+    0.19 every other error also said "Paperless kennt diese Sitzung nicht — in Paperless anmelden" — a 400 of a
+    Paperless that rejected the panel's host name (DisallowedHost) sent the user to sign in again, which could
+    not help."""
+    grund = " ".join(str(grund or "").split())[:200]
+    if code in (401, 403):
+        return 401, "Paperless kennt diese Sitzung nicht — in Paperless anmelden"
+    if code is None:
+        return 502, "Paperless nicht erreichbar" + (f" ({grund})" if grund else "")
+    return 502, f"Paperless lehnt die Anfrage ab: HTTP {code}" + (f" ({grund})" if grund else "")
+
+
 # Die Felder des Adressbuchs (correspondents.json), die der Korrespondenten-Dialog in Paperless
 # zeigt — Name, Beschriftung, mehrzeilig. Mehrere Werte (Domains, Aliase) stehen kommagetrennt,
 # so liest sie classify.py (calias, Domain-Abgleich).

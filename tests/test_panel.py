@@ -406,6 +406,59 @@ r.check("Knopf-Endpunkt: nimmt Dokumente nur über die Sperre an (knopf_annehmen
         _knopf is not None and any(isinstance(w, _ast2.With) and "_JOBS_LOCK" in _ast2.unparse(w.items[0].context_expr)
                                    and "knopf_annehmen" in _ast2.unparse(w) for w in _ast2.walk(_knopf)))
 
+# ---- Paperless errors with the user's session: only 401/403 mean the session (todo: a 400 DisallowedHost of
+# Paperless said "Paperless kennt diese Sitzung nicht — in Paperless anmelden").
+r.check("Paperless error: 401 and 403 send to sign in, other codes and no answer name status and reason",
+        kern.paperless_fehler(403, "Forbidden")[0] == 401 and "anmelden" in kern.paperless_fehler(401)[1]
+        and kern.paperless_fehler(400, "Bad Request") == (502, "Paperless lehnt die Anfrage ab: HTTP 400 (Bad Request)")
+        and kern.paperless_fehler(500) == (502, "Paperless lehnt die Anfrage ab: HTTP 500")
+        and kern.paperless_fehler(None, "[Errno 111] Connection refused") == (502, "Paperless nicht erreichbar ([Errno 111] Connection refused)")
+        and "anmelden" not in kern.paperless_fehler(400, "x")[1] + kern.paperless_fehler(None, "x")[1])
+# als_nutzer itself, run with a fake Paperless (app.py needs FastAPI, so the function is taken from the source).
+import io as _io
+import urllib.error as _ue
+_als = next(f for f in _ast2.walk(_ast2.parse((ROOT / "panel/app.py").read_text(encoding="utf-8")))
+            if isinstance(f, _ast2.FunctionDef) and f.name == "als_nutzer")
+
+
+class _HTTPEx(Exception):
+    def __init__(self, status, detail):
+        super().__init__(detail)
+        self.status_code, self.detail = status, detail
+
+
+def _als_lauf(fehler, tolerant=False):
+    class _U:
+        class request:
+            Request = staticmethod(lambda url, headers=None: url)
+
+            @staticmethod
+            def urlopen(req, timeout=None):
+                if fehler is None:
+                    return _io.BytesIO(b'{"results": [1]}')
+                raise fehler
+        error = _ue
+    ns = {"urllib": _U, "json": __import__("json"), "sys": type("S", (), {"stderr": _io.StringIO()}),
+          "HTTPException": _HTTPEx, "paperless_fehler": kern.paperless_fehler, "_knopf_sitzung": lambda r: "c=1",
+          "BASE": "http://paperless", "Request": object}
+    exec(compile(_ast2.Module([_als], []), "als_nutzer", "exec"), ns)
+    try:
+        return ns["als_nutzer"](None, "/documents/?id__in=1", tolerant), ns["sys"].stderr.getvalue()
+    except _HTTPEx as e:
+        return (e.status_code, e.detail), ns["sys"].stderr.getvalue()
+
+
+_h400 = _ue.HTTPError("http://paperless/x", 400, "Bad Request", {}, None)
+_h403 = _ue.HTTPError("http://paperless/x", 403, "Forbidden", {}, None)
+r.check("als_nutzer: a 400 of Paperless is reported as such, with a log line, not as an unknown session",
+        _als_lauf(_h400) == ((502, "Paperless lehnt die Anfrage ab: HTTP 400 (Bad Request)"),
+                             "paperlaiss-panel: Paperless /documents/ — Paperless lehnt die Anfrage ab: HTTP 400 (Bad Request)\n"),
+        str(_als_lauf(_h400)))
+r.check("als_nutzer: 403 still means sign in, tolerant lists stay empty, no answer at all is named, success passes",
+        _als_lauf(_h403)[0][0] == 401 and _als_lauf(_h403, tolerant=True)[0] == {"results": []}
+        and _als_lauf(_ue.URLError("[Errno 111] Connection refused"))[0] == (502, "Paperless nicht erreichbar ([Errno 111] Connection refused)")
+        and _als_lauf(None) == ({"results": [1]}, ""))
+
 # Nacharbeit: die Seite zeigt Feldwerte aus Dokumenten (Beträge, IBAN) — jeder Zugang hinter guard().
 _app = _ast2.parse((ROOT / "panel/app.py").read_text(encoding="utf-8"))
 _na_routen = {f.name: f for f in _ast2.walk(_app) if isinstance(f, _ast2.FunctionDef)

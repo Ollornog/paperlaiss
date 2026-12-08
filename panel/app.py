@@ -34,7 +34,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from kern import (KORR_FELDER, trace_pfad, sperre_oeffnen, korr_anzeige, knopf_annehmen, knopf_fortschritt, aktivitaet, auffaelligkeiten, auth_einstellungen, knopf_rechte, korr_eintrag,
-                  config_uebernehmen, doc_id_aus_webhook, feld_typ, verlauf, vorschlag_aus_ausgabe)
+                  config_uebernehmen, doc_id_aus_webhook, feld_typ, verlauf, vorschlag_aus_ausgabe, paperless_fehler)
 import exportlogik
 import exportpdf
 import huelle
@@ -388,8 +388,11 @@ def als_nutzer(request: Request, pfad, tolerant=False):
     except urllib.error.HTTPError as e:
         if tolerant and e.code == 403:
             return {"results": []}
-        raise HTTPException(401 if e.code in (401, 403) else 502,
-                            "Paperless kennt diese Sitzung nicht — in Paperless anmelden")
+        status, text = paperless_fehler(e.code, e.reason)
+    except (urllib.error.URLError, OSError) as e:
+        status, text = paperless_fehler(None, getattr(e, "reason", None) or e)
+    print(f"paperlaiss-panel: Paperless {pfad.split('?')[0]} — {text}", file=sys.stderr, flush=True)
+    raise HTTPException(status, text)
 
 
 def _ids(werte):

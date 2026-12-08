@@ -379,7 +379,9 @@ entry in the **Actions** menu of the multi-select. No fork, no tags, no workflow
   again after every update, nothing to merge.
 - The buttons call the panel directly (`POST /knopf`). The browser sends the **Paperless session**
   along; the panel asks Paperless with it which documents this user may change
-  (`user_can_change`) and processes only those. Without a valid session: 401.
+  (`user_can_change`) and processes only those. Without a valid session: 401. Any other error of Paperless
+  is named with its status ("Paperless lehnt die Anfrage ab: HTTP 400 (Bad Request)", 502; no answer at all:
+  "Paperless nicht erreichbar") and logged by the panel — not as an unknown session (until 0.18).
 - `PAPERLAISS_URL` (Paperless container): where the browser reaches the panel. Behind the same
   reverse proxy a path is enough (default `/paperlaiss`, proxied to the panel without the prefix);
   on a separate port the full address. In that case also set `PAPERLAISS_KNOPF_ORIGIN` (panel
