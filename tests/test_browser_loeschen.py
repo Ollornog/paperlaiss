@@ -11,7 +11,8 @@ The real button script runs in it; `fetch` answers in place of Paperless. Headle
 Cases: owner (button already enabled — the script asks nothing and changes nothing), non-owner who may change
 (enabled; the click is Paperless' single DELETE, not bulk_edit; a 403 of the backend shows as Paperless' error and
 nothing claims success), non-owner who may not change (stays disabled), Angular redraws the button or sets
-`disabled` again (enabled again, asked once). The bulk delete button stays disabled in every case.
+`disabled` again (enabled again, asked once). The bulk delete button (nothing selected) stays disabled; bulk delete
+is tested in test_browser_massenloeschen.py (T-40).
 
 Without Chrome the test is RED (not skipped).
 """
@@ -148,7 +149,7 @@ r.check("Angular sets disabled again or redraws the button: enabled again, the r
         z.get("nach_disabled") is True and z.get("nach_neuzeichnen") is True and z.get("fragen") == 1
         and z.get("loeschrufe") == [["DELETE", "/api/documents/7/"]], json.dumps(z))
 
-r.check("the bulk delete button stays disabled in every case (bulk_edit needs ownership of all)",
+r.check("the bulk delete button with nothing selected stays disabled in every case (bulk delete: T-40)",
         all(x.get("massen_frei") is False for x in (b, n, v, o, z)))
 
 sys.exit(r.done())

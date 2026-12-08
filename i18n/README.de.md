@@ -371,8 +371,19 @@ alle außer dem Besitzer — obwohl das Backend einen einzelnen `DELETE /api/doc
 durchlässt. Das Skript gibt diesen vorhandenen Knopf frei, wenn der Nutzer das Dokument ändern darf
 (`user_can_change`, einmal je Seite mit seiner Sitzung gefragt) und nicht Besitzer ist; der Tooltip sagt es. Der
 Klick ist Paperless' eigener Ablauf — Bestätigung, Einzel-DELETE, Papierkorb; verweigert das Backend (403), zeigt
-Paperless seinen Fehler. Für Besitzer und Superuser ändert sich nichts. Das Massenlöschen in der Dokumentliste
-bleibt gesperrt: `bulk_edit` mit `delete` verlangt den Besitz aller gewählten Dokumente.
+Paperless seinen Fehler. Für Besitzer und Superuser ändert sich nichts.
+
+**Massenlöschen für Nicht-Besitzer** (dasselbe Knopf-Skript, kein Aufruf ans Panel): Paperless sperrt den Knopf
+*Löschen* der Massenauswahl in der Dokumentliste, sobald ein markiertes Dokument nicht dem Nutzer gehört, und seine
+Sammelanfrage (`POST /api/documents/delete/`) verlangt den Besitz aller Dokumente. Das Skript gibt diesen
+vorhandenen Knopf frei, wenn jedes markierte Dokument der Seite dem Nutzer gehört oder von ihm geändert werden darf
+(`user_can_change`, aus Paperless' eigener Listenantwort mitgehört). Ein Klick öffnet Paperless' eigene Bestätigung;
+danach gehen eigene Dokumente wie bisher über Paperless' Sammel-Löschen, fremde einzeln per
+`DELETE /api/documents/<id>/` — das Backend entscheidet je Dokument. Abgelehnte (403, 404 …) stehen in der Meldung,
+gezählt wird nur, was wirklich weg ist (eigene: nach dem Hintergrundauftrag nachgesehen), danach lädt die Seite neu
+und zeigt das Ergebnis wieder. Ist ein Dokument markiert, das der Nutzer nicht ändern darf, bleibt der Knopf
+gesperrt; Besitzer, Superuser und eine ganz eigene Auswahl sehen Paperless' unveränderten Ablauf. Sind Bestätigungen
+in Paperless' Einstellungen abgeschaltet, löscht der Klick sofort.
 
 ### Vorab-Schritte: übergroße Seitenbilder, leere Seiten, kopfüber liegende Seiten, Mails als Dokument (optional)
 
