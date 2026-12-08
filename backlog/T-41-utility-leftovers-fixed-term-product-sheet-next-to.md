@@ -5,6 +5,8 @@ title: 'Utility leftovers: fixed-term product sheet next to an open-ended contra
 status: offen
 id: T-41
 milestone: M-1
+points: 3
+sprint: S1
 created: '2026-12-08'
 ---
 # T-41 — Utility leftovers: fixed-term product sheet next to an open-ended contract, topic tag exclusion per installation

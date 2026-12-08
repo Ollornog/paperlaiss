@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 30/42 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 30/43 erledigt
 
 ## Aufgaben
 
@@ -36,12 +36,12 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-23](T-23-formulare-mit-groesserem-modell-messen.md)** Formulare mit einem größeren Modell gegen die Sollliste messen · M-1
 * ☐ **[T-24](T-24-begradigen-je-dokument-und-vier-ecken.md)** Begradigen je Dokument abschalten oder Winkel setzen, vier Ecken entzerren · M-1
 * ☐ **[T-25](T-25-detect-duplicates-between-a-digital-original-and-a.md)** Detect duplicates between a digital original and a scan · M-1
-* ☐ **[T-26](T-26-capture-bank-statements-and-match-them-against-inv.md)** Capture bank statements and match them against invoices · M-1
+* ✗ **[T-26](T-26-capture-bank-statements-and-match-them-against-inv.md)** Capture bank statements and match them against invoices · M-1
 * ☐ **[T-27](T-27-folder-import-in-the-panel-with-content-matching-a.md)** Folder import in the panel with content matching against the stock · M-1
-* ☐ **[T-28](T-28-watcher-for-hanging-paperless-requests.md)** Watcher for hanging Paperless requests · M-1
-* ☐ **[T-29](T-29-empty-pages-in-the-existing-stock.md)** Empty pages in the existing stock · M-1
+* ✗ **[T-28](T-28-watcher-for-hanging-paperless-requests.md)** Watcher for hanging Paperless requests · M-1
+* ✗ **[T-29](T-29-empty-pages-in-the-existing-stock.md)** Empty pages in the existing stock · M-1
 * ☐ **[T-30](T-30-pass-2-assign-correspondent-inside-the-pass-1-conv.md)** Pass 2 (assign correspondent) inside the pass 1 conversation · M-1
-* ☐ **[T-31](T-31-measure-quality-against-paperless-built-in-classif.md)** Measure quality against Paperless' built-in classifier · M-1
+* ✗ **[T-31](T-31-measure-quality-against-paperless-built-in-classif.md)** Measure quality against Paperless' built-in classifier · M-1
 * ☑ **[T-32](T-32-probe-backlog-push-takes-the-text-fast-lane.md)** Probe: backlog push takes the text fast lane · M-1
 * ☑ **[T-33](T-33-austrian-payslips-billing-month-as-a-word-month-st.md)** Austrian payslips: billing month as a word, month start as date, race on a new correspondent · M-1
 * ☑ **[T-34](T-34-invented-ocr-text-as-json-structure-and-count-loop.md)** Invented OCR text: JSON structure instead of text, count loop, low information density · M-1
@@ -53,6 +53,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-40](T-40-bulk-delete-for-non-owners-via-single-deletes.md)** Bulk delete for non-owners via single deletes · M-1
 * ☐ **[T-41](T-41-utility-leftovers-fixed-term-product-sheet-next-to.md)** Utility leftovers: fixed-term product sheet next to an open-ended contract, topic tag exclusion per installation · M-1
 * ☑ **[T-42](T-42-links-in-paperless-profile-menu-configurable-per-i.md)** Links in Paperless' profile menu, configurable per installation · M-1
+* ☐ **[T-43](T-43-menu-links-per-paperless-group.md)** Menu links per Paperless group · M-1
 
 ## Entscheidungen (ADR)
 
