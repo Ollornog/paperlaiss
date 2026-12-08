@@ -432,7 +432,7 @@ r.check("panel/requirements.txt ist per `uv pip compile --universal --generate-h
 # ---- TinySesam: the exact pin (with hashes) lives ONLY in panel/requirements.txt. panel/requirements.in carries a floor
 # (`>=`), pyproject.toml none or a floor. An exact `==` in an input file makes the Dependabot uv resolver fail on every
 # release ("tinysesam[...]==old and tinysesam==new are unsatisfiable"), so the bump never comes. Own packages only:
-# the CVE floors (authlib, joserfc) and the other pins stay exact.
+# the CVE floor (joserfc) and the other pins stay exact.
 _SESAM = re.compile(r"^\s*\"?tinysesam(?:\[[a-z0-9,]+\])?\s*(>=|==|~=|<=|>|<)\s*(\d+\.\d+\.\d+)\"?,?\s*$", re.M)
 _ver = lambda v: tuple(int(x) for x in v.split("."))
 _pp_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
