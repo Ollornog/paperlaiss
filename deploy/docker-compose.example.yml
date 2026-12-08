@@ -24,6 +24,11 @@ services:
       PAPERLESS_PRE_CONSUME_SCRIPT: /scripts/vorab.py
       # Knöpfe: wo der Browser das Panel erreicht (hinter demselben Proxy genügt ein Pfad).
       PAPERLAISS_URL: /paperlaiss
+      # Optional: Links im Profil-Menü oben rechts, je in einem neuen Tab (nur http(s) oder ein Pfad "/…").
+      # Ohne: ein Eintrag „paperlaiss“ auf PAPERLAISS_URL, nur für Superuser.
+      # PAPERLAISS_MENU_LINKS: >-
+      #   [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+      #    {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
       CLASSIFY_CONFIG: /scripts/classify-config.json
       CLASSIFY_LOG: /scripts/classify.log
       PAPERLESS_TOKEN: ${PAPERLESS_TOKEN}

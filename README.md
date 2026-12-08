@@ -389,6 +389,20 @@ entry in the **Actions** menu of the multi-select. No fork, no tags, no workflow
   reverse proxy a path is enough (default `/paperlaiss`, proxied to the panel without the prefix);
   on a separate port the full address. In that case also set `PAPERLAISS_KNOPF_ORIGIN` (panel
   container) to the Paperless address, so the cross-origin call passes CORS.
+- `PAPERLAISS_MENU_LINKS` (Paperless container, since 0.21): links in Paperless' profile menu (top right), each
+  opening in a new tab (`target="_blank"`, `rel="noopener"`), above *Settings* (or *Logout* for users without the
+  settings right). A JSON list; `label` is a text or `{"de": …, "en": …}` (Paperless' UI language, else the
+  browser's), `url` is `http(s)://…` or a path on the same server (`/…`) — anything else (`javascript:`, `data:`,
+  `//host`, empty) is not shown; `"admin": true` shows an entry to superusers only. The init script hands the value
+  over base64-encoded, so any character is safe. Unset: one entry "paperlaiss" to `PAPERLAISS_URL`, superusers
+  only (the panel admits only the admin group); an invalid value shows that entry too and warns in the console.
+  Example with two entries:
+
+  ```yaml
+  PAPERLAISS_MENU_LINKS: >-
+    [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+     {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
+  ```
 - With *Select all* across pages only the visible selected documents are processed, and the menu
   entry says so. The panel runs at most `PANEL_PARALLEL` (default 2) jobs at once. After the run the
   page reloads, so Paperless does not save its stale state back over the result. If Paperless

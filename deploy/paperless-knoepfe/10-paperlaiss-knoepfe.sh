@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# paperlaiss — hängt KI-Knopf, Export und Korrespondenten-Abschnitt in Paperless-ngx ein.
+# paperlaiss — hängt KI-Knopf, Export, Korrespondenten-Abschnitt und Profil-Menü-Links in Paperless-ngx ein.
 #
 # Läuft über den offiziellen Weg /custom-cont-init.d bei JEDEM Start des Paperless-Containers,
 # also auch nach jedem Update — kein Fork, nichts zu mergen. Idempotent.
@@ -33,7 +33,10 @@ if [[ ! "$url" =~ ^(https?://[A-Za-z0-9.:-]+)?(/[A-Za-z0-9._/-]*)?$ ]]; then
   echo "$p unzulässige PAPERLAISS_URL '$url' — Knöpfe NICHT eingehängt"
   exit 0
 fi
-sed -e "s#%%PAPERLAISS_URL%%#${url}#" "$quelle" > "$static/paperlaiss-knoepfe.js"
+# Links im Profil-Menü (JSON-Liste {"label", "url"[, "admin"]}); base64, damit jedes Zeichen sicher im Skript landet.
+# Das Skript prüft Inhalt und Adressen selbst (nur http(s) oder ein Pfad auf demselben Server).
+links_b64="$(printf %s "${PAPERLAISS_MENU_LINKS:-}" | base64 | tr -d '\n')"
+sed -e "s#%%PAPERLAISS_URL%%#${url}#" -e "s#%%PAPERLAISS_MENU_LINKS%%#${links_b64}#" "$quelle" > "$static/paperlaiss-knoepfe.js"
 chmod 644 "$static/paperlaiss-knoepfe.js"
 
 if ! grep -q '</head>' "$vorlage"; then

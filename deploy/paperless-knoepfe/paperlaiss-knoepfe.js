@@ -888,29 +888,80 @@
     }, true);
   }
 
-  // ---------- Profil-Menü oben rechts: Link zum paperlaiss-Panel (neuer Tab), nur für Superuser ----------
-  // Das Panel lässt ohnehin nur die Admin-Gruppe hinein — anderen Nutzern zeigte der Link nur eine Absage.
-  let superuser = null;
+  // ---------- Profil-Menü oben rechts: Links, je in einem neuen Tab ----------
+  // Je Installation über PAPERLAISS_MENU_LINKS (JSON-Liste, vom Init-Skript base64-kodiert eingesetzt):
+  //   [{"label": "paperlaiss", "url": "/paperlaiss/"}, {"label": {"de": "Rechnungen", "en": "Invoices"},
+  //     "url": "https://invoices.example.org/", "admin": false}]
+  // label: Text oder {de, en} (Sprache aus Paperless' Einstellung, sonst aus dem Browser). url: nur http(s) oder ein
+  // Pfad auf demselben Server ("/…"); alles andere (javascript:, data:, leer) wird nicht angezeigt. admin: true = nur
+  // für Superuser. Ohne Einstellung ein Eintrag „paperlaiss“ auf das eigene Panel, nur für Superuser — das Panel lässt
+  // ohnehin nur die Admin-Gruppe hinein. Eine ungültige Einstellung zeigt ebenfalls nur diesen Eintrag (Warnung in der
+  // Konsole).
+  const MENU_LINKS_B64 = "%%PAPERLAISS_MENU_LINKS%%";
+
+  // <menu-logik> — rein, ohne DOM; tests/test_browser_menu.py prüft sie mit node.
+  // Ergebnis: {links: [{label: {de, en}, url, admin}], warnung: Text oder null}.
+  function menuLinks(json, panel) {
+    const vorgabe = [{ label: { de: "paperlaiss", en: "paperlaiss" }, url: panel + "/", admin: true }];
+    const roh = String(json == null ? "" : json).trim();
+    if (!roh) return { links: vorgabe, warnung: null };
+    let liste;
+    try { liste = JSON.parse(roh); } catch (e) { return { links: vorgabe, warnung: "kein gültiges JSON" }; }
+    if (!Array.isArray(liste)) return { links: vorgabe, warnung: "keine Liste" };
+    const text = (t) => (typeof t === "string" ? t.trim().slice(0, 60) : "");
+    const links = [];
+    liste.slice(0, 10).forEach((e) => {
+      if (!e || typeof e !== "object") return;
+      const l = typeof e.label === "string" ? { de: text(e.label), en: text(e.label) }
+        : e.label && typeof e.label === "object" ? { de: text(e.label.de) || text(e.label.en), en: text(e.label.en) || text(e.label.de) }
+        : { de: "", en: "" };
+      const url = typeof e.url === "string" ? e.url.trim() : "";
+      const erlaubt = /^https?:\/\/[^\s/?#]+[^\s]*$/i.test(url) || /^\/(?![\/\\])[^\s]*$/.test(url);
+      if (!l.de || !erlaubt) return;
+      links.push({ label: l, url, admin: e.admin === true });
+    });
+    return { links, warnung: null };
+  }
+  // </menu-logik>
+
+  function base64Text(b64) {
+    try {
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return "";
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    } catch (e) { return ""; }
+  }
+  const MENU = menuLinks(base64Text(MENU_LINKS_B64), PANEL);
+  if (MENU.warnung) console.warn("paperlaiss: PAPERLAISS_MENU_LINKS " + MENU.warnung + " — nur der Eintrag paperlaiss");
+  const deutsch = (n) => /^de/i.test((n && n.sprache) || navigator.language || "");
+
+  let profilLaeuft = false;
   async function einfuegenProfil() {
     const menu = document.querySelector('[aria-labelledby="userDropdown"]');
-    if (!menu || menu.querySelector("." + MARKE)) return;
-    const einstellungen = [...menu.querySelectorAll("a")].find((a) => /(^|\/)settings$/.test(a.getAttribute("href") || ""));
-    if (!einstellungen) return;
-    if (superuser === null) {
-      superuser = false;
-      try {
-        const r = await fetch(new URL("api/ui_settings/", document.baseURI), { credentials: "include", headers: { Accept: "application/json" } });
-        superuser = r.ok && !!((await r.json()).user || {}).is_superuser;
-      } catch (e) { /* kein Link */ }
-    }
-    if (!superuser || menu.querySelector("." + MARKE)) return;
-    const a = document.createElement("a");
-    a.className = einstellungen.className + " " + MARKE;
-    a.href = PANEL + "/";
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.innerHTML = '<span class="me-2">' + ICON.panel + "</span>paperlaiss-Panel";
-    einstellungen.parentNode.insertBefore(a, einstellungen);
+    if (!menu || menu.querySelector("." + MARKE) || profilLaeuft || !MENU.links.length) return;
+    profilLaeuft = true;
+    let n = null;
+    try { n = await nutzer(); } finally { profilLaeuft = false; }
+    const jetzt = document.querySelector('[aria-labelledby="userDropdown"]');   // Angular kann neu gezeichnet haben
+    if (!jetzt) return;   // doppelt einfügen kann nichts: profilLaeuft hält jeden zweiten Aufruf während des Wartens an
+    const links = MENU.links.filter((l) => !l.admin || (n && n.superuser));
+    if (!links.length) return;
+    const a = [...jetzt.querySelectorAll("a")];
+    const anker = a.find((x) => /(^|\/)settings$/.test(x.getAttribute("href") || x.getAttribute("routerlink") || ""))
+      || a.find((x) => /accounts\/logout\/?$/.test(x.getAttribute("href") || "")) || null;
+    const klasse = (anker || a[0] || { className: "dropdown-item nav-link" }).className;
+    const de = deutsch(n);
+    links.forEach((l) => {
+      const el = document.createElement("a");
+      el.className = klasse + " " + MARKE;
+      el.href = l.url;
+      el.target = "_blank";
+      el.rel = "noopener";
+      el.title = de ? "öffnet in einem neuen Tab" : "opens in a new tab";
+      el.innerHTML = '<span class="me-2">' + ICON.panel + "</span>";
+      el.appendChild(document.createTextNode(de ? l.label.de : l.label.en));
+      if (anker && anker.parentNode === jetzt) jetzt.insertBefore(el, anker); else jetzt.appendChild(el);
+    });
   }
 
   // ---------- Löschen für Nicht-Besitzer, die das Dokument ändern dürfen (T-39) ----------
@@ -954,7 +1005,7 @@
   // Backend. Abgelehnte (403/404 …) stehen in der Meldung, gezählt wird nur, was wirklich weg ist; danach lädt die
   // Seite neu. Besitzer, Superuser und ganz eigene Auswahl: kein Eingriff, keine Anfrage — Paperless' Ablauf.
   const INFO = {};            // Dokument-ID → {owner, darf}: mitgehört aus Paperless' Listen oder einmal gefragt
-  let NUTZER = null;          // {id, superuser, bestaetigen} aus /api/ui_settings/ (mitgehört, sonst gefragt)
+  let NUTZER = null;          // {id, superuser, sprache, bestaetigen} aus /api/ui_settings/ (mitgehört, sonst gefragt)
   let nutzerFrage = null;
   let UMLEITUNG = null;       // {seit, dialog}: Paperless' Bestätigung gehört zu einem umgeleiteten Klick
   const MASSEN_SEL = "pngx-bulk-editor button.btn-outline-danger";
@@ -969,6 +1020,7 @@
     if (!j || !j.user || typeof j.user.id !== "number") return null;
     const be = j.settings && j.settings.bulk_edit;
     return { id: j.user.id, superuser: j.user.is_superuser === true,
+             sprache: typeof (j.settings && j.settings.language) === "string" ? j.settings.language : "",
              bestaetigen: !(be && (be.confirmation_dialogs === false || be.confirmation_dialogs === "false")) };
   }
   function nutzerMerken(url, text) {
