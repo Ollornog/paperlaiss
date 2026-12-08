@@ -2,6 +2,8 @@
 type: Task
 title: 'Duplicate detection: tolerate two-digit years read by OCR'
 status: offen
+points: 2
+sprint: S1
 id: T-44
 milestone: M-1
 created: '2026-12-08'
