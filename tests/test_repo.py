@@ -538,6 +538,16 @@ r.check("jede Testdatei wird von einem Läufer gerufen", not _td, " | ".join(_td
 # BRANCH heraus ein Abbild geschoben und ein Release angelegt.
 _vt = hygiene.pruefe_veroeffentlichen_am_tag(str(ROOT))
 r.check("in tag-Workflows hängt jedes Veröffentlichen am Tag", not _vt, " | ".join(_vt[:3]))
+# Attestation retry on the tag too (todo after the auto sprint 2026-11-22): the kit checks the form of a chain wherever
+# one stands, but demands one only in the rehearsal. A Sigstore 404 on the tag would otherwise mean re-running the
+# release run, so both tag jobs that attest carry three attempts with pauses (form: the kit check above).
+_, _rjobs = hygiene._workflow_bloecke(release)
+_versuche = {j["name"]: sum(1 for st in j["steps"] if hygiene._ATTEST_USES.search(st["text"])) for j in _rjobs}
+_pausen = {j["name"]: sum(1 for st in j["steps"] if hygiene._NACH_FEHLSCHLAG.search(st["if"])
+                          and hygiene._PAUSE.search(st["text"])) for j in _rjobs}
+r.check("release.yml: the tag jobs attest with three attempts and two pauses (release, abbild-beglaubigen)",
+        all(_versuche.get(j) == 3 and _pausen.get(j) == 2 for j in ("release", "abbild-beglaubigen", "generalprobe-beglaubigen")),
+        f"{_versuche} {_pausen}")
 
 # Kit 0.27.0: Die Worker-Zahl paralleler Läufe kommt aus `CI_KERNE`, nie aus einer Erkennung.
 _pw = hygiene.pruefe_parallel_worker(str(ROOT), DATEIEN)
