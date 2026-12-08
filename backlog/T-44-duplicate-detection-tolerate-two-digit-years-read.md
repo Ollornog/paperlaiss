@@ -1,7 +1,7 @@
 ---
 type: Task
 title: 'Duplicate detection: tolerate two-digit years read by OCR'
-status: offen
+status: erledigt
 points: 2
 sprint: S1
 id: T-44

@@ -5,7 +5,7 @@ status: offen
 id: T-7
 milestone: M-1
 points: 8
-sprint: S1
+sprint: später
 tags: [split, ocr, panel, klassifikation]
 created: '2026-11-11'
 ---
