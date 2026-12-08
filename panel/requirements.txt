@@ -62,12 +62,6 @@ argon2-cffi-bindings==26.1.0 \
     --hash=sha256:f9c4420a7a864fe1b86ce35befc95b8e39fb852493b81cf798671ddc265de638 \
     --hash=sha256:ffff613aaa9ce6236766e2fc6dc560bb5abde7a2e2416e3db1f9ae395a2b4dd4
     # via argon2-cffi
-authlib==1.9.10 \
-    --hash=sha256:c62d10e1b23945c6d4c578a16170bfefe4879bd23d4be62edea494993dce70aa \
-    --hash=sha256:f7453c4a3f5975f94cc55223c4d48ff9c7d8d3b4e3d727ed2549edaeb9b85d50
-    # via
-    #   -r requirements.in
-    #   tinysesam
 certifi==2026.10.19 \
     --hash=sha256:035c1e85572b141bf1c3a3eff0e33a8eb74917522f2559075ff8d2fea780a1ae \
     --hash=sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b
@@ -417,7 +411,6 @@ cryptography==50.0.2 \
     --hash=sha256:fa8f5efb344d6908a1ce62f4a24e2e5780f825d6f53f5f50ec5ffacac72936cb \
     --hash=sha256:fdd28f912fccfec1846a94e2e1e8f9b0012f557f0c46fe4f3eb0d7a87afcf90b
     # via
-    #   authlib
     #   joserfc
     #   pypdf
     #   tinysesam
@@ -572,11 +565,13 @@ joserfc==1.8.0 \
     --hash=sha256:cbf03cb2c6db8cc5289f1ef8718842e53dba244b4c0de5fefa0c0eaee4bde8db
     # via
     #   -r requirements.in
-    #   authlib
+    #   tinysesam
 opentelemetry-api==1.45.2 \
     --hash=sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34 \
     --hash=sha256:d7b0008e21e5fd61cbe7a7f34ca3b6905a78ab677d9bc395e299359c75cda6b4
-    # via fastapi
+    # via
+    #   fastapi
+    #   tinysesam
 pillow==13.0.0 \
     --hash=sha256:02464da86f561f410e13b061ec37c3068a9cb557a095494157742d07b3c24a27 \
     --hash=sha256:04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782 \
@@ -837,9 +832,9 @@ starlette==1.10.0 \
     #   -r requirements.in
     #   fastapi
     #   tinysesam
-tinysesam==0.32.0 \
-    --hash=sha256:0f057985f875cff56b100c2799df6ac3ddf5b3b163e6aee076b4f9b37fec90e8 \
-    --hash=sha256:3c9b820167910259d1580e96acb94fe39ccb0522fe04320bab60c0b6a39c61bf
+tinysesam==0.37.1 \
+    --hash=sha256:af4cdb7bb076b87ce273b69871f19fb9b61e0ab84e3de3abc64f6b541ea2b1d7 \
+    --hash=sha256:dbac9b102bb3f5e6a0f7baa348b8bc398bb319584e2a4f6d1609b518c0276666
     # via -r requirements.in
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \

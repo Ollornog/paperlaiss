@@ -84,8 +84,10 @@ updates:
     directory: /panel
     cooldown:
       default-days: 3
+    # Weekly since 0.19: the panel carries the auth library (TinySesam), whose fixes should arrive within days, not
+    # at the end of the month.
     schedule:
-      interval: monthly
+      interval: weekly
     groups:
       klein:
         patterns: ["*"]
