@@ -328,6 +328,20 @@ Tags, kein Workflow:
   Reverse-Proxy genügt ein Pfad (Vorgabe `/paperlaiss`, ohne Präfix ans Panel weitergereicht); auf
   einem eigenen Port die volle Adresse. Dann zusätzlich `PAPERLAISS_KNOPF_ORIGIN` (Panel-Container)
   auf die Paperless-Adresse setzen, damit der Aufruf über Ursprünge hinweg CORS besteht.
+- `PAPERLAISS_MENU_LINKS` (Paperless-Container, seit 0.21): Links im Profil-Menü von Paperless (oben rechts), jeder
+  öffnet in einem neuen Tab (`target="_blank"`, `rel="noopener"`), über *Einstellungen* (bzw. *Abmelden* für Nutzer
+  ohne das Einstellungsrecht). Eine JSON-Liste; `label` ist ein Text oder `{"de": …, "en": …}` (Oberflächensprache
+  von Paperless, sonst die des Browsers), `url` ist `http(s)://…` oder ein Pfad auf demselben Server (`/…`) — alles
+  andere (`javascript:`, `data:`, `//host`, leer) wird nicht angezeigt; `"admin": true` zeigt einen Eintrag nur
+  Superusern. Das Init-Skript übergibt den Wert base64-kodiert, jedes Zeichen ist also sicher. Nicht gesetzt: ein
+  Eintrag „paperlaiss“ auf `PAPERLAISS_URL`, nur für Superuser (das Panel lässt nur die Admin-Gruppe hinein); ein
+  ungültiger Wert zeigt ebenfalls diesen Eintrag und warnt in der Konsole. Beispiel mit zwei Einträgen:
+
+  ```yaml
+  PAPERLAISS_MENU_LINKS: >-
+    [{"label": "paperlaiss", "url": "/paperlaiss/", "admin": true},
+     {"label": {"de": "Rechnungen", "en": "Invoices"}, "url": "https://invoices.example.org/"}]
+  ```
 - Bei *Alle auswählen* über mehrere Seiten werden nur die sichtbaren markierten verarbeitet, und der
   Menüeintrag sagt das. Das Panel fährt höchstens `PANEL_PARALLEL` (Vorgabe 2) Läufe gleichzeitig.
   Nach dem Lauf lädt die Seite neu, damit Paperless nicht seinen alten Stand über das Ergebnis
