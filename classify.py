@@ -1929,11 +1929,18 @@ def datum_belegt(iso, text):
     Die KI erfand bei einem Teilstück ohne jedes Datum („Seite 2 von 7“) den 01.07.2026 (2026-10-11).
     Ein Datum, das nicht im Dokument steht, wird deshalb nicht geschrieben. Lieber das alte Datum
     stehen lassen als ein erfundenes setzen. Leerraum zählt nicht („16. 12. 2010“ = „16.12.2010“)."""
+    formen = _datum_formen(iso)
+    roh = re.sub(r"\s+", "", str(text or "")).lower()
+    return bool(formen) and any(x in roh for x in formen)
+
+
+def _datum_formen(iso):
+    """The spellings of 'YYYY-MM-DD' that datum_belegt looks for, without whitespace and in lower case."""
     try:
         j, m, t = iso.split("-"); mi, ti = int(m), int(t)
-    except (ValueError, AttributeError):
-        return False
-    roh = re.sub(r"\s+", "", str(text or "")).lower()
+        _MONATE[mi - 1]
+    except (ValueError, AttributeError, IndexError):
+        return set()
     jj = j[2:]
     formen = {f"{t}.{m}.{j}", f"{ti}.{mi}.{j}", f"{t}.{m}.{jj}", f"{ti}.{mi}.{jj}", f"{t}.{mi}.{j}", f"{ti}.{m}.{j}",
               iso, f"{j}{m}{t}", f"{t}/{m}/{j}", f"{ti}/{mi}/{j}", f"{mi}/{ti}/{j}", f"{m}/{t}/{j}", f"{t}-{m}-{j}",
@@ -1941,7 +1948,17 @@ def datum_belegt(iso, text):
               f"{ti}{_MONATE[mi - 1]}{j}", f"{ti}.{_MONATE[mi - 1]}{jj}"}
     if mi == 1:
         formen |= {f"{ti}.jänner{j}", f"{t}.jänner{j}"}
-    return any(re.sub(r"\s+", "", x).lower() in roh for x in formen)
+    return {re.sub(r"\s+", "", x).lower() for x in formen}
+
+
+def datum_kontexte(iso, text, vorher=100):
+    """What stands before each mention of the date 'YYYY-MM-DD' in the text: whitespace removed, lower case,
+    at most `vorher` characters (the same spellings as datum_belegt)."""
+    roh = re.sub(r"\s+", "", str(text or "")).lower()
+    stellen = set()
+    for x in _datum_formen(iso):
+        stellen |= {m.start() for m in re.finditer(re.escape(x), roh)}
+    return [roh[max(0, i - vorher):i] for i in sorted(stellen)]
 
 
 
@@ -1962,7 +1979,14 @@ def monat_belegt(iso, text):
     j, jj, m = str(tag.year), str(tag.year)[2:], tag.month
     zahl = rf"(?<![\d.,/])0?{m}\s*[./]\s*(?:{j}|{jj})(?![\d.,])"
     name = rf"\b{_MONATE[m - 1]}\s+{j}\b" + {1: rf"|\bJänner\s+{j}\b", 2: rf"|\bFeber\s+{j}\b"}.get(m, "")
-    return bool(re.search(zahl, t) or re.search(name, t, re.IGNORECASE))
+    # The month of a version ("Stand: Mai 2026" on a product sheet or terms) is not when the document was made
+    # (T-37: a contract summary got 01.05.2026 instead of the day it was sent).
+    return any(not _FASSUNG_VOR.search(t[max(0, x.start() - 30):x.start()])
+               for x in (*re.finditer(zahl, t), *re.finditer(name, t, re.IGNORECASE)))
+
+
+# A version label right before a month ("Stand: Mai 2026", "Fassung 03/2024", "Version vom 05/2026").
+_FASSUNG_VOR = re.compile(r"\b(?:Stand|Fassung|Version|Druckstand)\b\s*(?:vom|per|ab)?\s*[:.]?\s*$", re.IGNORECASE)
 
 
 # Austrian names too: Jänner, Feber (T-33).
@@ -2294,6 +2318,9 @@ def feldvorschlag_verwerfen(f, wert, text, typ=None, cfg=None):
             and _feldname(name) == _feldname(cfg.get("garantie_jahre_feld")) and cfg.get("garantie_typen")
             and not typ_in(typ, cfg.get("garantie_typen"))):
         return f"bei „{typ or 'ohne Typ'}“ keine Garantie (nur bei {', '.join(cfg['garantie_typen'])})"
+    grund = versorger_feld_grund(f, wert, text)
+    if grund:
+        return grund
     if "iban" in _feldname(name) and f.get("data_type") in ("string", "longtext"):
         if not norm_iban(wert):
             return "keine gültige IBAN (Prüfziffer ISO 13616)"
@@ -2311,7 +2338,79 @@ def feldvorschlag_verwerfen(f, wert, text, typ=None, cfg=None):
     return None
 
 
-def felder_filtern(cfields, flds, text, typ=None, cfg=None):
+# Field names (normalised by _feldname) the T-37 rules look at. Installations name their fields freely; these are the
+# usual German and English names. A field with another name is not checked.
+ENDE_FELDER = ("vertragsende", "laufzeitende", "vertragsablauf", "contractend")
+VERTRAGSNUMMER_FELDER = ("vertragsnummer", "vertragsnr", "contractnumber")
+ZAHLUNGSSTATUS_FELDER = ("zahlungsstatus", "paymentstatus")
+# A price guarantee is no contract end (T-37: "Preisgarantie … bis zum 30. Juni 2028" on an open-ended contract).
+_PREISGARANTIE = re.compile(r"preis(?:garantie|fix|bindung|zusage|sicherheit)|fixpreis|garantiert|pricegaranteed|priceguarantee")
+_ZAHLWORT = {1: "ein", 2: "zwei", 3: "drei", 4: "vier", 5: "fünf", 6: "sechs", 7: "sieben", 8: "acht", 9: "neun",
+             10: "zehn", 11: "elf", 12: "zwölf"}
+_KONTO_ETIKETT = re.compile(r"Vertragskonto(?:\s*-?\s*(?:Nr\.?|Nummer))?[\s:|.]*$", re.IGNORECASE)
+_VERTRAGSNR_ETIKETT = re.compile(r"Vertrag(?:s\s*-?\s*(?:nummer|nr\.?)|\s*(?:Nr\.?|Nummer))[\s:|.]*$", re.IGNORECASE)
+
+
+def _in_namen(name, namen):
+    f = _feldname(name)
+    return bool(f) and any(n in f for n in namen)
+
+
+def versorger_feld_grund(f, wert, text):
+    """Why a value of a utility document must not go into field `f` — or None (T-37).
+
+    - A contract end (`ENDE_FELDER`) that the text names only as the end of a price guarantee.
+    - A field counted in months ("Kuendigungsfrist_Monate") whose number the text gives in weeks only:
+      "2 Wochen" became 2 months.
+    - A contract number (`VERTRAGSNUMMER_FELDER`) that the text labels as the contract account
+      ("Vertragskonto: 41000017") and nowhere as a contract number (it may stand bare elsewhere, as a
+      payment reference)."""
+    name, art = f.get("name") or "", f.get("data_type")
+    if art == "date" and _in_namen(name, ENDE_FELDER) and re.match(r"\d{4}-\d{2}-\d{2}$", str(wert).strip()):
+        vor = datum_kontexte(str(wert).strip(), text)
+        if vor and all(_PREISGARANTIE.search(v) for v in vor):
+            return "nur das Ende einer Preisgarantie, kein Vertragsende"
+    if art in ("integer", "float") and "monat" in _feldname(name):
+        try:
+            n = float(str(wert).replace(",", "."))
+        except ValueError:
+            n = None
+        if n and n == int(n) and 0 < n <= 12:
+            n = int(n)
+            zahl = rf"(?:\b{n}|\b{_ZAHLWORT[n]}e?[mnrs]?)"
+            t = str(text or "")
+            if (re.search(rf"{zahl}\s*(?:-\s*)?Wochen?\b", t, re.IGNORECASE)
+                    and not re.search(rf"{zahl}\s*(?:-\s*)?Monat", t, re.IGNORECASE)):
+                return f"im Text {n} Wochen, nicht {n} Monate"
+    if art in ("string", "integer") and _in_namen(name, VERTRAGSNUMMER_FELDER):
+        w = str(wert).strip()
+        stellen = [m.start() for m in re.finditer(rf"(?<![\dA-Za-z]){re.escape(w)}(?![\dA-Za-z])", str(text or ""))] if w else []
+        vor = [str(text)[max(0, i - 40):i] for i in stellen]
+        if any(_KONTO_ETIKETT.search(v) for v in vor) and not any(_VERTRAGSNR_ETIKETT.search(v) for v in vor):
+            return "Vertragskonto-Nummer, keine Vertragsnummer"
+    return None
+
+
+def null_betrag_offen(cfields, flds, cur_vals=None):
+    """Field name of a payment status "offen" next to an amount of 0.00, else None (T-37: a 0.00 EUR invoice —
+    everything settled by instalments — got "open")."""
+    je_name = {f["name"]: f for f in cfields}
+    betraege = [betrag_wert(w) for n, w in (flds or {}).items()
+                if n in je_name and je_name[n].get("data_type") == "monetary" and not is_null(w)
+                and str(w).strip().upper() not in ("BEHALTEN", "KEEP")]
+    if not betraege:
+        betraege = [betrag_wert(v) for f in cfields if f.get("data_type") == "monetary"
+                    for v in [(cur_vals or {}).get(f["id"])] if v not in (None, "")]
+    if not betraege or any(b is None or float(re.sub(r"^[A-Z]{3}", "", b)) != 0 for b in betraege):
+        return None
+    for n, w in (flds or {}).items():
+        if (n in je_name and je_name[n].get("data_type") == "select" and _in_namen(n, ZAHLUNGSSTATUS_FELDER)
+                and norm(str(w)) in ("offen", "unbezahlt", "open", "unpaid")):
+            return n
+    return None
+
+
+def felder_filtern(cfields, flds, text, typ=None, cfg=None, cur_vals=None):
     """The model's field proposals without the rejected ones: (kept, {field name: reason})."""
     je_name = {f["name"]: f for f in cfields}
     behalten, verworfen = {}, {}
@@ -2321,6 +2420,10 @@ def felder_filtern(cfields, flds, text, typ=None, cfg=None):
             verworfen[name] = grund
         else:
             behalten[name] = wert
+    offen = null_betrag_offen(cfields, behalten, cur_vals)
+    if offen:
+        verworfen[offen] = "Betrag 0,00 — nichts offen"
+        del behalten[offen]
     return behalten, verworfen
 
 
@@ -2833,6 +2936,9 @@ def pruef_befunde(did, doc, content, treffer, corr_id, typ=None):
         tk = None if d else teilkopie(content, doc.get("page_count"), aehnliche)
         if tk:
             b["teilkopie"] = tk
+        ft = None if (d or tk) else folgeteil(content, aehnliche, corr_id)
+        if ft:
+            b["folgeteil"] = ft
         sd = sammeldokument(treffer, corr_id, typ, CFG.get("sammeldokument_ausser_typen") or [])
         if sd:
             b["sammeldokument"] = sd
@@ -2845,7 +2951,7 @@ def pruef_befunde(did, doc, content, treffer, corr_id, typ=None):
 # Findings that mean "the scan is broken" rather than "the classification may be wrong" (T-10).
 KAPUTT_BEFUNDE = ("leer", "teilstueck", "ocr_erfunden")
 BEFUND_NAMEN = {"leer": "leer", "teilstueck": "Seiten fehlen", "ocr_erfunden": "OCR-Text erfunden",
-                "dublette": "Dublette", "teilkopie": "Teilkopie", "sammeldokument": "Sammeldokument", "datum": "Datum",
+                "dublette": "Dublette", "teilkopie": "Teilkopie", "folgeteil": "Teil einer Rechnung", "sammeldokument": "Sammeldokument", "datum": "Datum",
                 "eigene_person": "eigene Person als Korrespondent", "einzugsstelle": "Einzugsstelle statt Arbeitgeber",
                 "abbruch": "Lauf abgebrochen", "fremde_person": "fremde Person"}
 NOTIZ_PRAEFIX = "paperlaiss: "
@@ -3319,6 +3425,43 @@ def teilkopie(text, seiten, aehnliche):
     return None
 
 
+# A labelled invoice number: "Rechnung: 350000123", "Rechnungsnummer 2026-00042", "Rechnungs-Nr.: R 12345",
+# also as a table cell ("| Rechnung: | 350000123 |"). At least five digits, so "Rechnung vom 12.03." is none.
+_RECHNUNGSNR = re.compile(r"\bRechnung(?:s\s*-?\s*(?:nummer|nr\.?)|\s*(?:Nr\.?|Nummer))?\s*[:.]?[\s|]*"
+                          r"([A-Z]{0,4}\s?\d[\d\-/]{3,}\d)(?![\d.,])", re.IGNORECASE)
+# A reminder or a correction quotes the invoice number of another document on purpose.
+_KEIN_FOLGETEIL = re.compile(r"Mahnung|Zahlungserinnerung|Storno|Rechnungskorrektur", re.IGNORECASE)
+
+
+def rechnungsnummern(text):
+    """The labelled invoice numbers of a text, without spaces, upper case."""
+    return {n for n in (re.sub(r"\s", "", m.group(1)).upper() for m in _RECHNUNGSNR.finditer(str(text or "")))
+            if sum(c.isdigit() for c in n) >= 5}
+
+
+def folgeteil(text, aehnliche, korrespondent=None):
+    """Two scans of one invoice → hint, else None (T-37: page 1 and the detail sheet "Blatt 2" of a utility
+    invoice arrived as two files; the second got the end of the billing period as its date).
+
+    Both carry the same labelled invoice number and at most two of them (a list of invoices — a tax return
+    supplement — names many), exactly one of them the letter's salutation (the detail sheet has none, a copy or a
+    reminder has its own), neither is a reminder or a correction, and with a known correspondent the other has
+    the same. Only marks; merging stays a person's decision."""
+    nr = rechnungsnummern(text)
+    if not nr or len(nr) > 2 or _KEIN_FOLGETEIL.search(str(text or "")):
+        return None
+    mit_anrede = bool(anrede(text))
+    for d in aehnliche or ():
+        c = d.get("content") or ""
+        nd = rechnungsnummern(c)
+        gemeinsam = nr & nd
+        if (gemeinsam and len(nd) <= 2 and bool(anrede(c)) != mit_anrede and not _KEIN_FOLGETEIL.search(c)
+                and (korrespondent is None or d.get("correspondent") == korrespondent)):
+            return (f"Rechnung {min(gemeinsam)} wie Dokument {d.get('id')} ({str(d.get('title') or '')[:50]}) — "
+                    "zweiter Scan derselben Rechnung, zusammenführen?")
+    return None
+
+
 def _suchzahlen(text, anzahl=2):
     """The most telling numbers of a text for a content search: amounts first, longest first."""
     return sorted((z for z in kennzahlen(text) if "/" not in z), key=lambda z: ("," in z, len(z), z),
@@ -3330,9 +3473,10 @@ def aehnliche_holen(did, text, holen=None):
     numbers (T-11: a scan and its digital original were not among the five most similar texts). Without
     the document itself; a failed search is left out."""
     holen = holen or get
-    felder = "&fields=id,title,content,page_count"
+    felder = "&fields=id,title,content,page_count,correspondent"
     pfade = [f"/documents/?more_like_id={did}&page_size=5" + felder]
-    pfade += [f"/documents/?page_size=10&content__icontains={urllib.parse.quote(z)}" + felder for z in _suchzahlen(text)]
+    pfade += [f"/documents/?page_size=10&content__icontains={urllib.parse.quote(z)}" + felder
+              for z in _suchzahlen(text) + sorted(rechnungsnummern(text))[:1]]
     gefunden = {}
     for p in pfade:
         try:
@@ -3781,7 +3925,23 @@ DATUM_ANWEISUNG = (
     "\ndocument_date (oberste Ebene der Antwort, nicht in fields) = der Tag, an dem DIESES Dokument entstanden "
     "ist: das Datum im Briefkopf bzw. das Ausstellungsdatum; trägt das Dokument keines, das Datum der "
     "Unterschrift (bei mehreren Unterschriften die letzte). NIE ein Geburtsdatum, eine Frist, ein Leistungs- "
-    "oder Lieferzeitraum oder ein Tag, über den das Dokument nur berichtet. null, wenn es kein solches Datum gibt.")
+    "oder Lieferzeitraum (auch nicht dessen Ende bei einer Abrechnung), nie der Stand einer Fassung („Stand: Mai "
+    "2026“ auf Produktblatt, AGB oder Formular) oder ein Tag, über den das Dokument nur berichtet. null, wenn es kein "
+    "solches Datum gibt.")
+
+# Field rules from utility documents (T-37), independent of the own prompt like the parts above: the default prompt
+# names the fields only by "VERFÜGBARE FELDER", so FELD_ANWEISUNG does not come with it. The code checks the
+# measurable ones again (versorger_feld_grund, null_betrag_offen); the rest is up to the model.
+FELDREGELN_ANWEISUNG = (
+    "\nFELDREGELN: Ein Vertragsende ist das Ende der Laufzeit — eine Preisgarantie oder Preisbindung („Preisfix bis "
+    "…“) ist keines; ein unbefristeter Vertrag hat kein Vertragsende (null). Ein Feld in Monaten (etwa eine "
+    "Kündigungsfrist in Monaten) nur, wenn das Dokument Monate nennt: „2 Wochen“ sind nicht 2 Monate (null). Die "
+    "Vertragskonto-Nummer ist keine Vertragsnummer. Ist ein Rechnungsbetrag nur der offene Rest (nach Teilzahlungen, "
+    "Abschlägen oder Guthaben), nenne in summary Gesamtbetrag und Rest. Ein Endbetrag von 0,00 ist nicht offen. "
+    "Eine steuerliche Einordnung als Betriebsausgabe nur bei Rechnungen an eine Firma oder einen Betrieb, nicht bei "
+    "Rechnungen eines privaten Haushalts an eine Privatperson. Themen-Tags nach dem Inhalt DIESES Dokuments, nicht "
+    "nach der Branche des Absenders: ein Energieversorger, der Internet oder Fernsehen verrechnet, bekommt dafür "
+    "keinen Energie-Tag.")
 
 # Die eingebaute Regel zum Gegenüber — für eine Firma. {ERSTER} = der erste eigene Name.
 # Aufgeweicht 2026-09-27 (PO, nach der Stichprobe): „nie die eigene Firma" liess die KI bei internen
@@ -3866,6 +4026,7 @@ def pass1_system_teile(cfg, types, tags_all, reserved, mit_summary):
     teile.append((KORRESPONDENT_ANWEISUNG, "Wer der Korrespondent ist (immer angehängt)"))
     teile.append((DATUM_ANWEISUNG, "Dokumentdatum (immer angehängt)"))
     teile.append((TYP_ANWEISUNG, "Dokumentart vor dem Typ (immer angehängt)"))
+    teile.append((FELDREGELN_ANWEISUNG, "Feldregeln aus Versorger-Dokumenten (immer angehängt)"))
     if eigene_firma_anweisung(cfg):
         teile.append((eigene_firma_anweisung(cfg), "Wir und das Gegenüber (automatisch angehängt, aus „Eigene Namen“"
                       + (" und „Regel zum Gegenüber“" if str(cfg.get("eigene_regel") or "").strip() else "") + ")"))
@@ -4538,7 +4699,7 @@ def main():
     _typ_end = typ_setzen(dt_id, doc.get("document_type"), typ_ueberschreibbar(SOURCE, FORCE or FORCE_OCR)) \
         or doc.get("document_type")
     _typ_end_name = next((n for n, i in types.items() if i == _typ_end), None)
-    flds, _feld_weg = felder_filtern(cfields, prop.get("fields") or {}, content, _typ_end_name, CFG)
+    flds, _feld_weg = felder_filtern(cfields, prop.get("fields") or {}, content, _typ_end_name, CFG, cur_vals)
     if _feld_weg:
         TRACE["fields_verworfen"] = _feld_weg
         log(f"felder-verworfen {did} | " + "; ".join(f"{k}: {x}" for k, x in _feld_weg.items()))
@@ -4837,6 +4998,9 @@ def kontroll_befunde(doc, korrespondent, typ, aehnliche, cfg_lauf, cfg):
         tk = None if d else teilkopie(content, doc.get("page_count"), andere)
         if tk:
             b["teilkopie"] = tk
+        ft = None if (d or tk) else folgeteil(content, andere, doc.get("correspondent"))
+        if ft:
+            b["folgeteil"] = ft
     fp = fremde_person_befund(content, (cfg_lauf.get("eigene_kennungen") or {}).get("namen"),
                               cfg_lauf.get("fremde_namen"))
     if fp:

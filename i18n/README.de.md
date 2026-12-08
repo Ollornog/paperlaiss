@@ -263,7 +263,18 @@ Stammdatensystem, ein Skript). Der Klassifizierer nutzt das dreifach:
   keine OCR-Schleife, und „Seite x von y“ ist vollständig, wenn alle Seiten 1 … y genannt sind (überlanger
   Scan); „van“/„v0n“ gelten als „von“. Seit 0.19 ist ein Blattzähler „Blatt n von m“ keine Seitenzahl
   (Versorger nummerieren damit die Blätter eines ganzen Kuverts); es zählt nur die eigene Zählung des
-  Dokuments, „Seite n/m“ oder „Seite n von m“. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
+  Dokuments, „Seite n/m“ oder „Seite n von m“. Ebenfalls seit 0.19 (Versorger-Dokumente): zwei Scans einer
+  Rechnung — dieselbe Rechnungsnummer mit Etikett („Rechnung: …“, höchstens zwei je Dokument), eines mit der
+  Anrede des Briefs, eines ohne (ein Detailblatt), derselbe Korrespondent, keine Mahnung oder Korrektur —
+  bekommen den Befund „Teil einer Rechnung“ (markiert, nicht zusammengeführt; die Kandidatensuche fragt auch
+  nach der Rechnungsnummer). Der Monat einer Fassung („Stand: Mai 2026“, „Fassung 03/2024“) belegt kein
+  Dokumentdatum. Code-Regeln nach Feldname: ein Vertragsende (`Vertragsende`, `Laufzeitende`, …), das der Text
+  nur als Ende einer Preisgarantie nennt, ein Feld in Monaten (Name mit „Monat“), dessen Zahl der Text nur in
+  Wochen nennt, eine Vertragsnummer (`Vertragsnummer`), die der Text nur als Vertragskonto ausweist, und ein
+  Zahlungsstatus (`Zahlungsstatus`) „offen“ neben einem Betrag von 0,00 werden nicht geschrieben. Der Prompt
+  trägt diese Regeln auch, dazu drei, die nur das Modell befolgen kann: ein Betrag, der nur der offene Rest ist,
+  wird in der Zusammenfassung erklärt, „Betriebsausgabe“ nur bei Rechnungen an einen Betrieb, Themen-Tags nach
+  dem Inhalt und nicht nach der Branche des Absenders. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
   steht (alle aus `eigene_kennungen.namen`), keine Kundennummer, die schon bei einem anderen
   Korrespondenten gespeichert ist, und der Eintrag einer eigenen Person bekommt keine Kennungen. Die Herkunft (`erfasst`, bei Listenfeldern je Wert) zeigt der
   Paperless-Dialog. Die Absender-Mail wird nur übernommen, wenn sie nachweislich zu diesem
