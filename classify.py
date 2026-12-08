@@ -3290,13 +3290,29 @@ _KENNZAHL = re.compile(r"\d{1,3}(?:\.\d{3})*,\d{2}|\d{1,2}\.\d{1,2}\.(?:19|20)?\
 _MONAT_JAHR = re.compile(r"(?<![\d.,/])(0?[1-9]|1[0-2])\s?[./]\s?((?:19|20)\d{2})(?![\d.,])")
 
 
-def kennzahlen(text):
+_ZWEISTELLIG = re.compile(r"^(\d{1,2}\.\d{1,2}\.)(\d{2})$")
+
+
+def jahr_vierstellig(z):
+    """A date with a two-digit year ("24.05.23", OCR dropped the century) as the same date with four digits
+    ("24.05.2023"); everything else unchanged (T-44). Years up to 40 mean 20xx, the rest 19xx: a date of a
+    paper in the archive is far more often in the past than 15 years ahead."""
+    m = _ZWEISTELLIG.match(z)
+    return f"{m.group(1)}{'20' if int(m.group(2)) <= 40 else '19'}{m.group(2)}" if m else z
+
+
+def kennzahlen(text, vierstellig=False):
     """Beträge, Daten, lange Ziffernfolgen und Abrechnungsmonate („MM/JJJJ“) — was zwei Fassungen desselben
     Dokuments gemeinsam haben. The billing month also when the text names it as a word: an Austrian payslip
     („für den Zeitraum Juli 2026“) prints no annual totals, so two months with the same salary had the same numbers
     and were reported as copies (T-33)."""
     t = str(text or "")
-    return (set(_KENNZAHL.findall(t)) | {f"{int(m):02d}/{j}" for m, j in _MONAT_JAHR.findall(t)}
+    # With `vierstellig` two-digit years are widened, for the copy checks only (T-44): the content search
+    # (`_suchzahlen`) needs the spelling the document really has.
+    zahlen = set(_KENNZAHL.findall(t))
+    if vierstellig:
+        zahlen = {jahr_vierstellig(z) for z in zahlen}
+    return (zahlen | {f"{int(m):02d}/{j}" for m, j in _MONAT_JAHR.findall(t)}
             | abrechnungsmonate(t))
 
 
@@ -3354,12 +3370,12 @@ def dublette(text, seiten, aehnliche):
     Until T-9 "almost the same numbers" (Jaccard ≥ 0.85) was enough, and form letters were reported: the
     same text sent to other recipients differs only in the salutation and a number or two (customer
     number, postcode). A copy has all of them in common."""
-    z = kennzahlen(text)
+    z = kennzahlen(text, vierstellig=True)
     if len(z) < 5:
         return None
     a = anrede(text)
     for d in aehnliche or ():
-        zd = kennzahlen(d.get("content"))
+        zd = kennzahlen(d.get("content"), vierstellig=True)
         # Both need numbers: three birth dates and a postcode shared with a form of the same wording are no
         # evidence (T-12: two powers of attorney in opposite directions were reported as copies).
         if (len(zd) >= 5 and anrede(d.get("content")) == a and (d.get("page_count") or 1) == (seiten or 1)
@@ -3373,7 +3389,7 @@ def _datumsfolge(text, nur):
     """The dates of `text` that are in `nur`, in the order of their first appearance."""
     folge = []
     for m in _KENNZAHL.finditer(str(text or "")):
-        z = m.group(0)
+        z = jahr_vierstellig(m.group(0))
         if z in nur and z not in folge and _ist_datum(z):
             folge.append(z)
     return folge
@@ -3384,7 +3400,7 @@ def gleiche_reihenfolge(a, b):
     documents of one form do not: two powers of attorney in opposite directions name the same two birth dates, each
     with the grantor first (T-17: with five numbers on both sides the sets were equal and one was reported as a copy
     of the other)."""
-    gemeinsam = kennzahlen(a) & kennzahlen(b)
+    gemeinsam = kennzahlen(a, vierstellig=True) & kennzahlen(b, vierstellig=True)
     return _datumsfolge(a, gemeinsam) == _datumsfolge(b, gemeinsam)
 
 
@@ -3482,13 +3498,13 @@ def teilkopie(text, seiten, aehnliche):
     Partial copies (pages 1–2 of a four-page notice, scanned again on their own) were found by eye only (T-11).
     A salutation, if this one has one, must be one of the longer document's: a compilation of letters has one per
     letter, not only the first (T-13: an employment contract inside a 48-page folder of the employer's letters)."""
-    z = kennzahlen(text)
+    z = kennzahlen(text, vierstellig=True)
     if len(z) < TEILKOPIE_AB:
         return None
     a, n = anrede(text), seiten or 1
     for d in aehnliche or ():
         nd = d.get("page_count") or 1
-        if n < nd and z <= kennzahlen(d.get("content")) and (not a or a in anreden(d.get("content"))):
+        if n < nd and z <= kennzahlen(d.get("content"), vierstellig=True) and (not a or a in anreden(d.get("content"))):
             return f"Teil von Dokument {d.get('id')} ({n} von {nd} Seiten; {str(d.get('title') or '')[:50]})"
     return None
 

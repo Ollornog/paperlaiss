@@ -7,7 +7,7 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 
 ## Meilensteine
 
-* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 33/44 erledigt
+* ☐ **[M-1](M-1-produktionsreif.md)** Produktionsreif für fremde Installationen — 34/44 erledigt
 
 ## Aufgaben
 
@@ -51,10 +51,10 @@ Konventionen: [README-KONVENTION.md](README-KONVENTION.md).
 * ☑ **[T-38](T-38-utility-rules-the-model-follows-measure-them-and-s.md)** Utility rules the model follows: measure them and settle the amount field · M-1
 * ☑ **[T-39](T-39-delete-button-for-non-owners-who-may-change-the-do.md)** Delete button for non-owners who may change the document · M-1
 * ☑ **[T-40](T-40-bulk-delete-for-non-owners-via-single-deletes.md)** Bulk delete for non-owners via single deletes · M-1
-* ☐ **[T-41](T-41-utility-leftovers-fixed-term-product-sheet-next-to.md)** Utility leftovers: fixed-term product sheet next to an open-ended contract, topic tag exclusion per installation · M-1
+* ☐ **[T-41](T-41-utility-leftovers-fixed-term-product-sheet-next-to.md)** Contract term comes from the contract only: product sheets and price guarantees set no term · M-1
 * ☑ **[T-42](T-42-links-in-paperless-profile-menu-configurable-per-i.md)** Links in Paperless' profile menu, configurable per installation · M-1
 * ☑ **[T-43](T-43-menu-links-per-paperless-group.md)** Menu links per Paperless group · M-1
-* ☐ **[T-44](T-44-duplicate-detection-tolerate-two-digit-years-read.md)** Duplicate detection: tolerate two-digit years read by OCR · M-1
+* ☑ **[T-44](T-44-duplicate-detection-tolerate-two-digit-years-read.md)** Duplicate detection: tolerate two-digit years read by OCR · M-1
 
 ## Entscheidungen (ADR)
 

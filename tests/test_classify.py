@@ -2418,6 +2418,29 @@ r.check("T-25 short notice: a number of its own, two differing numbers, a differ
                               [{"id": 9, "content": " ".join(_mb[5:]), "page_count": 1}]) is None
         and classify.dublette(" ".join(_mb[4:]).replace("11571413", "711871413"), 1,
                               [{"id": 9, "content": " ".join(_mb[4:]), "page_count": 1}]) is not None)
+# T-44: the OCR read the dates of the scan with two-digit years ("01.01.25"): they must count as the dates of the
+# original, in both directions; another century, another day or a different document stays no copy.
+_s2 = _mb_scan.replace("01.01.2025", "01.01.25").replace("31.12.2025", "31.12.25")
+_o = [{"id": 9, "title": "Original", "content": _mb_orig, "page_count": 1}]
+r.check("T-44 two-digit years: scan with 01.01.25 is a copy of the original with 01.01.2025, both directions",
+        classify.jahr_vierstellig("24.05.23") == "24.05.2023" and classify.jahr_vierstellig("24.05.85") == "24.05.1985"
+        and classify.jahr_vierstellig("24.05.2023") == "24.05.2023" and classify.jahr_vierstellig("1.234,56") == "1.234,56"
+        and classify.dublette(_s2, 1, _o) == "wie Dokument 9 (Original)"
+        and classify.dublette(_mb_orig, 1, [{"id": 9, "title": "Scan", "content": _s2, "page_count": 1}])
+        == "wie Dokument 9 (Scan)"
+        and classify.kennzahlen("am 24.05.23") == {"24.05.23"}
+        and classify.kennzahlen("am 24.05.23", vierstellig=True) == {"24.05.2023"})
+_tk_lang = "Bescheid " + " ".join(_mb) + " 55.555,55 66.666,66 77.777,77"
+_tk_foto = "Bescheid " + " ".join(_mb).replace("01.01.2025", "01.01.25").replace("31.12.2025", "31.12.25")
+r.check("T-44 partial copy: a photo of page 1 with two-digit years is part of the longer original",
+        (classify.teilkopie(_tk_foto, 1, [{"id": 8, "title": "Ganz", "content": _tk_lang, "page_count": 3}]) or "").startswith("Teil von Dokument 8")
+        and classify.teilkopie(_tk_foto.replace("01.01.25", "01.01.85"), 1,
+                               [{"id": 8, "content": _tk_lang, "page_count": 3}]) is None)
+r.check("T-44 two-digit years: other century, other day, no second misread number or different document stay no copy",
+        classify.dublette(_s2.replace("01.01.25", "01.01.85"), 1, _o) is None
+        and classify.dublette(_s2.replace("31.12.25", "30.12.25"), 1, _o) is None
+        and classify.dublette(_s2.replace("1.234,56", "1.284,56"), 1, _o) is None
+        and classify.dublette(_s2.replace("98765432", "55512345"), 1, _o) is None)
 # 2. Two correction slips of one day differ only in the billing month.
 _korr = "Verdienstabrechnung Erstellungsdatum 05.05.2005 Abrechnungsmonat {} Personal-Nr. 04711 59,83 5,38 65,21 0,00 1234567 10010010 01.09.2004"
 r.check("T-12 billing month: part of the numbers, not the tail of a full date; two months are no copy",
