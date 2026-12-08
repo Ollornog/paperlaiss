@@ -4,6 +4,8 @@ title: 'Begradigen je Dokument abschalten oder Winkel setzen, vier Ecken entzerr
 status: offen
 id: T-24
 milestone: M-1
+points: 8
+sprint: später
 tags: [ocr, panel, scan]
 created: '2026-11-19'
 ---

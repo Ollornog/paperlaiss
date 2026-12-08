@@ -4,6 +4,8 @@ type: Task
 title: Automatischer Export nach Regeln (Filter, Turnus, Auslöser)
 status: offen
 milestone: M-1
+points: 8
+sprint: später
 tags: [export, knoepfe, automatik]
 created: 2026-09-27
 ---
