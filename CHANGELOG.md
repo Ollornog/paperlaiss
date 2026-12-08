@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-08
+
 ### Hinzugefügt
 
 - Delete for non-owners who may change the document (T-39): Paperless 3.5 renders the *Delete* button of the document view for everyone with the global right `delete_document` but sets it `disabled` unless the user owns the document (frontend `!userIsOwner`, superusers count as owners), while the backend lets the single `DELETE /api/documents/<id>/` through with the object permission. The button script (`paperlaiss-knoepfe.js`, no panel call) enables that existing button when `GET /api/documents/<id>/?fields=id,user_can_change` with the user's session says true (asked once per document and page); the API does not show the delete permission itself. The click stays Paperless' own flow — confirmation dialog, single DELETE, trash — and a refusal of the backend (403) shows as Paperless' error. A second observer for the `disabled` attribute catches Angular setting it again; a redrawn button is enabled again from the cache. Owners and superusers: no request, no change. Bulk delete stays disabled (`bulk_edit` with `delete` requires owning all documents; follow-up T-40). Browser test `tests/test_browser_loeschen.py` (headless Chrome, stand-in for Paperless' document view and handler: owner, non-owner with the right, backend 403, non-owner without the right, redraw; 9 checks, 7 mutations red).
