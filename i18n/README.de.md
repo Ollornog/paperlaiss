@@ -271,10 +271,14 @@ Stammdatensystem, ein Skript). Der Klassifizierer nutzt das dreifach:
   Dokumentdatum. Code-Regeln nach Feldname: ein Vertragsende (`Vertragsende`, `Laufzeitende`, …), das der Text
   nur als Ende einer Preisgarantie nennt, ein Feld in Monaten (Name mit „Monat“), dessen Zahl der Text nur in
   Wochen nennt, eine Vertragsnummer (`Vertragsnummer`), die der Text nur als Vertragskonto ausweist, und ein
-  Zahlungsstatus (`Zahlungsstatus`) „offen“ neben einem Betrag von 0,00 werden nicht geschrieben. Der Prompt
-  trägt diese Regeln auch, dazu drei, die nur das Modell befolgen kann: ein Betrag, der nur der offene Rest ist,
-  wird in der Zusammenfassung erklärt, „Betriebsausgabe“ nur bei Rechnungen an einen Betrieb, Themen-Tags nach
-  dem Inhalt und nicht nach der Branche des Absenders. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
+  Zahlungsstatus (`Zahlungsstatus`) „offen“ neben einem Betrag von 0,00 werden nicht geschrieben. Der Betrag
+  einer Rechnung ist ihr Gesamtbetrag brutto (seit 0.20): ein Betrag, der nur der Rest nach schon bezahlten
+  Teilbeträgen ist, wird durch den Gesamtbetrag ersetzt, wenn der Text aufgeht — der Rest auf einer Zeile mit
+  Etikett des fälligen Betrags, eine Zeile bezahlter Teilbeträge („bereits bezahlte Teilbeträge“, „abzüglich
+  bezahlter Teilbeträge“) und ein ausgewiesener Bruttogesamtbetrag mit Gesamt − bezahlt = Rest; der Zahlungsstatus
+  folgt weiter dem Rest. Der Prompt trägt diese Regeln auch (die Zusammenfassung nennt Gesamtbetrag und Rest),
+  dazu zwei, die nur das Modell befolgen kann: „Betriebsausgabe“ nur bei Rechnungen an einen Betrieb,
+  Themen-Tags nach dem Inhalt und nicht nach der Branche des Absenders. Keine Kennung wird gelernt, die am Eintrag einer eigenen Person
   steht (alle aus `eigene_kennungen.namen`), keine Kundennummer, die schon bei einem anderen
   Korrespondenten gespeichert ist, und der Eintrag einer eigenen Person bekommt keine Kennungen. Die Herkunft (`erfasst`, bei Listenfeldern je Wert) zeigt der
   Paperless-Dialog. Die Absender-Mail wird nur übernommen, wenn sie nachweislich zu diesem

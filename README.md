@@ -289,10 +289,13 @@ classifier uses it in three ways:
   field name: a contract end (`Vertragsende`, `Laufzeitende`, …) that the text names only as the end of a price
   guarantee, a field counted in months (name with "Monat") whose number the text gives only in weeks, a contract
   number (`Vertragsnummer`) that the text labels only as the contract account ("Vertragskonto"), and a payment
-  status (`Zahlungsstatus`) "offen" next to an amount of 0.00 are not written. The prompt carries these rules
-  too, and three that only the model can follow: an amount that is only the open remainder is explained in the
-  summary, "Betriebsausgabe" only on invoices to a business, topic tags by the content and not by the sender's
-  trade. No identifier is learned that
+  status (`Zahlungsstatus`) "offen" next to an amount of 0.00 are not written. The amount of an invoice is its
+  gross total (since 0.20): an amount that is only the remainder after instalments already paid is replaced by the
+  total when the text adds up — the remainder on a line labelled as the amount due, a line of paid instalments
+  ("bereits bezahlte Teilbeträge", "abzüglich bezahlter Teilbeträge"), and a labelled gross total with total −
+  paid = remainder; the payment status still follows the remainder. The prompt carries these rules too (the
+  summary names total and remainder), and two that only the model can follow: "Betriebsausgabe" only on invoices
+  to a business, topic tags by the content and not by the sender's trade. No identifier is learned that
   is in the entry of an own person (all of `eigene_kennungen.namen`), no customer number already stored at
   another correspondent, and the entry of an own person gets no identifiers. The origin (`erfasst`, per value for list fields) is shown in
   the Paperless dialog. Since 0.7: an address is compared by street and house number in any spelling

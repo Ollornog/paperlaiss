@@ -2410,8 +2410,56 @@ def null_betrag_offen(cfields, flds, cur_vals=None):
     return None
 
 
+# The amount of an invoice is its total, gross (T-38, owner decision 2026-12-08): not the open remainder after
+# instalments, advance payments or credit — the remainder belongs in the summary. Labels as utility invoices print them.
+_REST_ETIKETT = re.compile(r"f(?:ä|ae)llige[rn]?\s+Betrag|Rest(?:betrag|forderung)|offene[rn]?\s+Betrag|noch\s+zu\s+zahlen"
+                           r"|Zahl(?:ungs)?betrag|zu\s+zahlende[rn]?\s+Betrag|Nachzahlung|Ihr\s+Betrag", re.IGNORECASE)
+_TEIL_ETIKETT = re.compile(r"(?:bereits|abz(?:ü|ue)glich|abzgl\.?)\s+(?:(?:be|ge)zahlte[rn]?\s+|geleistete[rn]?\s+)?"
+                           r"(?:Teil(?:betr(?:ä|ae)ge|zahlungen)|Abschl(?:ä|ae)ge|Abschlagszahlungen|Vorauszahlungen"
+                           r"|Anzahlung(?:en)?)"
+                           r"|(?:geleistete|bezahlte|gezahlte)\s+(?:Teil(?:betr(?:ä|ae)ge|zahlungen)|Abschl(?:ä|ae)ge"
+                           r"|Anzahlung(?:en)?)", re.IGNORECASE)
+_GESAMT_ETIKETT = re.compile(r"(?:Abrechnungs|Rechnungs|Gesamt|Brutto|End)betrag|Rechnungssumme|Gesamtsumme|Summe\s+brutto",
+                             re.IGNORECASE)
+_BETRAG_DE = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})(?![\d])")
+
+
+def _zeilen_betraege(zeile):
+    """The amounts of a line written the German way ("1.234,56"), without sign; a date "09.12.2026" is none."""
+    return [round(float(m.group(1).replace(".", "") + "." + m.group(2)), 2) for m in _BETRAG_DE.finditer(zeile)]
+
+
+def gesamt_statt_rest(wert, text):
+    """The invoice total for an amount `wert` that is only the open remainder, or None (T-38).
+
+    The text decides: `wert` stands on a line labelled as the amount due ("Ihr fälliger Betrag", "Restforderung",
+    "Zahlungsbetrag" …), a line labels instalments already paid ("bereits bezahlte Teilbeträge", "abzüglich bezahlter
+    Teilbeträge" …), and a line labelled as the total ("Abrechnungsbetrag brutto", "Gesamtbetrag" …, not net) carries
+    an amount T with T − paid = remainder (to the cent). Then T, in the currency of `wert` — also for a remainder of
+    0.00 when everything is paid. Tables count by their last column (gross). Anything else — no paid instalments,
+    totals that do not add up, credit — leaves the value alone."""
+    b = betrag_wert(wert)
+    if not b or not text:
+        return None
+    waehrung, rest = b[:3], abs(float(b[3:]))
+    zeilen = str(text).splitlines()
+    if not any(_REST_ETIKETT.search(z) and rest in _zeilen_betraege(z) for z in zeilen):
+        return None
+    bezahlt = [_zeilen_betraege(z)[-1] for z in zeilen if _TEIL_ETIKETT.search(z) and _zeilen_betraege(z)]
+    for z in zeilen:
+        if (_GESAMT_ETIKETT.search(z) and not _REST_ETIKETT.search(z) and not _TEIL_ETIKETT.search(z)
+                and not re.search(r"netto", z, re.IGNORECASE) and _zeilen_betraege(z)):
+            gesamt = _zeilen_betraege(z)[-1]
+            if gesamt > rest and any(abs(gesamt - p - rest) < 0.005 for p in bezahlt):
+                return f"{waehrung}{gesamt:.2f}"
+    return None
+
+
 def felder_filtern(cfields, flds, text, typ=None, cfg=None, cur_vals=None):
-    """The model's field proposals without the rejected ones: (kept, {field name: reason})."""
+    """The model's field proposals without the rejected ones: (kept, {field name: reason}).
+
+    An amount that is only the open remainder of an invoice is replaced by the invoice total from the text (T-38);
+    the reason names both. The payment status still follows the remainder: 0.00 left is not open (T-37)."""
     je_name = {f["name"]: f for f in cfields}
     behalten, verworfen = {}, {}
     for name, wert in (flds or {}).items():
@@ -2424,6 +2472,11 @@ def felder_filtern(cfields, flds, text, typ=None, cfg=None, cur_vals=None):
     if offen:
         verworfen[offen] = "Betrag 0,00 — nichts offen"
         del behalten[offen]
+    for name, wert in list(behalten.items()):
+        gesamt = gesamt_statt_rest(wert, text) if je_name.get(name, {}).get("data_type") == "monetary" else None
+        if gesamt:
+            verworfen[name] = f"offener Rest {betrag_wert(wert)} statt Gesamtbetrag — {gesamt} eingesetzt"
+            behalten[name] = gesamt
     return behalten, verworfen
 
 
@@ -3931,13 +3984,14 @@ DATUM_ANWEISUNG = (
 
 # Field rules from utility documents (T-37), independent of the own prompt like the parts above: the default prompt
 # names the fields only by "VERFÜGBARE FELDER", so FELD_ANWEISUNG does not come with it. The code checks the
-# measurable ones again (versorger_feld_grund, null_betrag_offen); the rest is up to the model.
+# measurable ones again (versorger_feld_grund, null_betrag_offen, gesamt_statt_rest); the rest is up to the model.
 FELDREGELN_ANWEISUNG = (
     "\nFELDREGELN: Ein Vertragsende ist das Ende der Laufzeit — eine Preisgarantie oder Preisbindung („Preisfix bis "
     "…“) ist keines; ein unbefristeter Vertrag hat kein Vertragsende (null). Ein Feld in Monaten (etwa eine "
     "Kündigungsfrist in Monaten) nur, wenn das Dokument Monate nennt: „2 Wochen“ sind nicht 2 Monate (null). Die "
-    "Vertragskonto-Nummer ist keine Vertragsnummer. Ist ein Rechnungsbetrag nur der offene Rest (nach Teilzahlungen, "
-    "Abschlägen oder Guthaben), nenne in summary Gesamtbetrag und Rest. Ein Endbetrag von 0,00 ist nicht offen. "
+    "Vertragskonto-Nummer ist keine Vertragsnummer. Das Betragsfeld einer Rechnung trägt den Gesamtbetrag der "
+    "Rechnung (brutto), nicht den offenen Rest nach Teilzahlungen, Abschlägen oder Guthaben; ist nur ein Rest offen, "
+    "nenne in summary Gesamtbetrag und Rest. Ein Endbetrag von 0,00 ist nicht offen. "
     "Eine steuerliche Einordnung als Betriebsausgabe nur bei Rechnungen an eine Firma oder einen Betrieb, nicht bei "
     "Rechnungen eines privaten Haushalts an eine Privatperson. Themen-Tags nach dem Inhalt DIESES Dokuments, nicht "
     "nach der Branche des Absenders: ein Energieversorger, der Internet oder Fernsehen verrechnet, bekommt dafür "
