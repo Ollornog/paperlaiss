@@ -11,12 +11,16 @@ updates:
     directory: /
     # Wartezeit vor Versions-Updates (PO 2026-09-28), gilt nicht für Sicherheits-Updates.
     cooldown:
+      exclude: ["Ollornog/*"]
       default-days: 3
     schedule:
       interval: monthly
     commit-message:
       prefix: "ci"
     groups:
+      # Ollornog/repokit-workflows: auto-merge, nightly gate and compare in one PR (kit 0.96.0).
+      repokit-workflows:
+        patterns: ["Ollornog/repokit-workflows/*"]
       # Patch und Minor zusammen in EINEN PR. Majors bleiben absichtlich draußen und kommen
       # einzeln: ein Major kann die Laufzeit wechseln (node20 → node24) oder Eingaben
       # entfernen, das gehört einzeln angesehen. Ein Patch-Bump mit gepinntem SHA und
@@ -30,10 +34,6 @@ updates:
   # Vorgabe-Strategie (widen) die Untergrenze NIE an — reguläre pip-PRs bleiben aus,
   # obwohl die Untergrenze verwundbar sein kann. Dagegen hilft nur ein Lauf gegen die
   # niedrigste auflösbare Version, nicht diese Datei.
-    ignore:
-      # Den Pin besitzt die repokit-Vorlage (tests/_kit/vorlage_actions.yml), er kommt mit `repokit sync`.
-      # Ein Bump hier wiche von der Vorlage ab, und der PR würde nie grün (Kit 0.36.0).
-      - dependency-name: "actions/create-github-app-token"
   - package-ecosystem: pip
     directory: /
     # Only pyproject.toml. Without the exclusion this entry also read panel/requirements.in/.txt and opened a second PR
