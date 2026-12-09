@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-09
+
+### Geändert
+
+Patch-Release der Release-Automatik nach Dependabot-Merges:
+
+- ci: bump fastapi from 0.165.1 to 0.165.2 in /panel in the klein group (#294)
+
 ## [0.22.1] - 2026-12-08
 
 ### Behoben
