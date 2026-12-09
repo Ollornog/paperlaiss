@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 
 ## [Unreleased]
 
+### Geändert
+- Kontaktadresse in `CODE_OF_CONDUCT` (en/de) ist jetzt `mail@ollornog.de`.
+
 ## [0.22.2] - 2026-12-09
 
 ### Geändert
