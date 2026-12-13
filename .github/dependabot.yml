@@ -6,6 +6,17 @@
 # Sicherheits-Updates für Abhängigkeiten laufen getrennt davon über den Repo-Schalter
 # (Dependabot security updates) und brauchen keine Konfiguration.
 version: 2
+# PyPI declared as the ONE Python index (2026-12-13, todo @8cf6a7; same fix as ci-infra #389). Dependabot-core builds the
+# index list for the hash lookup from EVERY job credential; the always-present git_source credential becomes a blank URL
+# and hashin fails with `unknown url type: '/pypi/<name>/json'`. That path runs only when a new release ships FEWER files
+# than the old one (uvloop 0.23.0 -> 0.24.0, 2026-12-12), so it hits single packages at random. With `replaces-base: true`
+# the list holds only this URL. Upstream: dependabot/dependabot-core#12260, fix PR #16945 (open). Once it is released,
+# this block and the `registries:` line of the uv entry go again.
+registries:
+  pypi:
+    type: python-index
+    url: https://pypi.org/simple
+    replaces-base: true
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -82,6 +93,7 @@ updates:
   # 2026-10-08). Bis dahin stand hier nichts — die Panel-Pins veralteten still.
   - package-ecosystem: uv
     directory: /panel
+    registries: [pypi]
     cooldown:
       default-days: 3
     # Weekly since 0.19: the panel carries the auth library (TinySesam), whose fixes should arrive within days, not

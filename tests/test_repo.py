@@ -92,6 +92,17 @@ for _e in re.split(r"\n  - ", _dep)[1:]:
 r.check("Dependabot: kein docker/docker-compose-Verzeichnis unter .github/ (dort entsteht kein PR)",
         not _in_github, f"{_in_github} — die Dateien aus .github/ herausziehen")
 
+# The uv entry names PyPI as the only index (`replaces-base`): without it Dependabot's hash refresh gets a blank index URL
+# from its git_source credential and the run dies with `unknown url type` whenever a release ships fewer files (uvloop
+# 0.24.0, 2026-12-12; ci-infra #389). A hand bump only removes one trigger.
+_uv = next((e for e in re.split(r"\n  - ", _dep)[1:]
+            if re.match(r"package-ecosystem:\s*uv\s*$", e.splitlines()[0])), "")
+_reg = re.search(r"^registries:\n((?:[ ]{2,}.*\n)+)", _dep, re.M)
+r.check("Dependabot: der `uv`-Eintrag nutzt PyPI als einzigen Index (Falle: leere Index-URL beim Hash-Abgleich)",
+        _reg is not None and "replaces-base: true" in _reg.group(1) and "type: python-index" in _reg.group(1)
+        and re.search(r"^\s*registries:\s*\[pypi\]", _uv, re.M) is not None,
+        "registries: pypi (python-index, replaces-base: true) und `registries: [pypi]` im uv-Eintrag fehlen")
+
 # ---- Keine private Infrastruktur
 # `admin@example.de` ist harmlos — `paperless.example.de` verrät, wo ein Paperless läuft.
 # Muster und Sperrliste stehen in tests/_kit/hygiene_policy.json — einer Quelle für alle Repos.
@@ -105,11 +116,12 @@ r.check(f"keine private Infrastruktur ({len(POLICY['private_muster'])} Muster"
 # flaticon.com trägt den lizenzpflichtigen Bildnachweis fürs Logo,
 # tailwindcss.com steht im Lizenzkopf des vendorten C22-Stylesheets und scripts.sil.org im
 # OFL-Lizenztext der Schrift Inter (panel/static/c22/) — beides Pflichthinweise fremder Lizenzen.
+# pypi.org is the public Python index named in .github/dependabot.yml (registries).
 # Alles gehört zum Werkzeug, nicht zur privaten Infrastruktur.
 adressen = hygiene.pruefe_adressen(str(ROOT), DATEIEN, POLICY,
                                    zusaetzliche_hosts=[r"mistral\.ai", r"img\.shields\.io",
                                                        r"(?:www\.)?flaticon\.com",
-                                                       r"tailwindcss\.com", r"scripts\.sil\.org"])
+                                                       r"tailwindcss\.com", r"scripts\.sil\.org", r"pypi\.org"])
 r.check("nur neutrale Beispieladressen", not adressen, " | ".join(sorted(set(adressen))[:4]))
 
 # ---- ... und auch keine BLANKEN Hostnamen ohne `https://` davor (Kit 0.14.0)
