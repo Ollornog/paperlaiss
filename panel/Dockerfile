@@ -1,7 +1,7 @@
 # Per DIGEST gepinnt, nicht per Tag: `python:3.15-slim` zeigt heute hierhin und morgen woanders —
 # zwei Bauläufe desselben Commits ergäben verschiedene Abbilder. Dependabot (docker, /panel) hebt
 # den Digest; ein Basisabbild-Wechsel wird von Hand gemergt.
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 # Schrift für das Inhaltsverzeichnis des Export-Knopfs: DejaVu Sans deckt Umlaute, €, Ost- und
 # Südosteuropäisches, Griechisch und Kyrillisch ab (ohne sie fällt exportpdf.py auf Helvetica zurück,
 # die nur Windows-1252 kann).
