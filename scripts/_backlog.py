@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from _kit import backlog as bl  # noqa: E402
 
 OFFEN = ("offen", "in-arbeit")
-SYMBOL = {"offen": "☐", "in-arbeit": "◐", "erledigt": "☑", "verworfen": "✗"}
+SYMBOL = {"offen": "☐", "in-arbeit": "◐", "geparkt": "⏸", "erledigt": "☑", "verworfen": "✗"}
 
 
 def _sortier(e: dict):
@@ -48,7 +48,9 @@ def cmd_list(args) -> int:
     if args.type:
         eintraege = [e for e in eintraege if e.get("type") == args.type]
     if not args.alle:
-        eintraege = [e for e in eintraege if e.get("status") in OFFEN]
+        # A parked milestone parks its open tasks and bugs with it (they keep `offen`).
+        geparkt = {e.get("id") for e in eintraege if e.get("type") == "Milestone" and e.get("status") == "geparkt"}
+        eintraege = [e for e in eintraege if e.get("status") in OFFEN and e.get("milestone") not in geparkt]
     if not eintraege:
         print("nothing found.")
         return 0

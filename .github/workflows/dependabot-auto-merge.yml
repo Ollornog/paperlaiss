@@ -15,6 +15,7 @@ on:  # zizmor: ignore[dangerous-triggers] — no checkout, no PR code; origin ch
     types: [ready_for_review]
   schedule:
     - cron: "41 */6 * * *"
+    - cron: "11 3,9,15,21 * * *"
     # Weekly rebuild check: Thu 06:23 UTC = 07:23 Europe/Berlin in winter, 08:23 in summer (spread by the image name).
     - cron: "23 6 * * 4"
   workflow_dispatch:

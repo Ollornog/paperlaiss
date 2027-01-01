@@ -20,7 +20,7 @@ Schema (see backlog/README-KONVENTION.md in the target repo; the status values a
     id: T-012                  # required, unique, prefix matching the type
     type: Task                 # required: Milestone | Task | Decision | Bug
     title: Short sentence      # required
-    status: offen              # required: offen | in-arbeit | erledigt | verworfen
+    status: offen              # required: offen | in-arbeit | geparkt | erledigt | verworfen
     milestone: M2              # for Task/Bug: which milestone it contributes to
     blocked_by: [T-011]        # optional
     superseded_by: ADR-7       # required for rejected (verworfen) decisions
@@ -55,7 +55,7 @@ BACKLOG_DIR = "backlog"
 
 TYPEN = {"Milestone", "Task", "Decision", "Bug"}
 PRAEFIX = {"Milestone": "M", "Task": "T", "Decision": "ADR", "Bug": "B"}
-STATUS = {"offen", "in-arbeit", "erledigt", "verworfen"}
+STATUS = {"offen", "in-arbeit", "geparkt", "erledigt", "verworfen"}
 PFLICHT = ("id", "type", "title", "status")
 
 _FM = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
