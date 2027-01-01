@@ -22,7 +22,7 @@ bug reports, wishes, questions. Whatever is accepted gets an entry here. Reasons
 id: T-12                 # Required. M-/T-/ADR-/B- + number, unique, = file name prefix
 type: Task               # Required: Milestone | Task | Decision | Bug
 title: Short sentence     # Required
-status: offen            # Required: offen | in-arbeit | erledigt | verworfen (literal German values)
+status: offen            # Required: offen | in-arbeit | geparkt | erledigt | verworfen (literal German values)
 milestone: M-1           # Required for Task and Bug
 blocked_by: [T-11]       # optional
 superseded_by: ADR-7     # Required for rejected (verworfen) Decisions
@@ -32,6 +32,9 @@ created: 2026-07-23
 ```
 
 If a value contains a colon, it must be quoted.
+
+`geparkt` = parked, no commission for now: not open, not counted. A parked milestone parks its open tasks and bugs with
+it (they keep `offen`). Waking it is setting the status back to `offen`.
 
 ## The four types
 
