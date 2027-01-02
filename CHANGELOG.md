@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Das Format folgt lose
 ## [Unreleased]
 
 ### Geändert
+- Floor `pypdf>=7.2.0` in `pyproject.toml` (was `>=6.21.4`): 7.2.0 is the first version without the advisory CVE-2026-150312 that the update-check reported for the old floor. The panel image already ships 7.4.0, so nothing changes at runtime.
 - Dependabot: PyPI is now the only Python index of the `uv` entry in `/panel` (`registries:` with `replaces-base: true`), the cause fix for the failing hash refresh (`unknown url type: '/pypi/<name>/json'`, blank index URL of the `git_source` credential; upstream dependabot-core#12260). Test in `tests/test_repo.py`. To be removed once the upstream fix is released.
 - Panel: uvloop 0.23.0 → 0.24.0 by hand (`panel/requirements.in`, lock regenerated). The Dependabot `uv` job in `/panel` failed on 2026-12-12 at exactly this bump: uvloop 0.24.0 ships fewer files than 0.23.0, so Dependabot re-fetches the hashes with `hashin`, and for that it also passes the empty index URL of its `git_source` credential (`unknown url type: '/pypi/uvloop/json'`, reported as `unknown_error`). Not caused by this repo's configuration (no `registries:` block); the other bumps of that run were opened as #297 and #298. Bumping by hand leaves Dependabot nothing to do for uvloop until the next release with fewer files.
 - Kontaktadresse in `CODE_OF_CONDUCT` (en/de) ist jetzt `mail@ollornog.de`.
