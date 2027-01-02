@@ -136,7 +136,7 @@ jobs:
 
           image: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
       # Ohne `version` holt die Action die jeweils neueste buildx-Fassung — derselbe
-      # ungepinnte Eingang wie oben, nur leiser. v0.37.1 ist die neueste stable
+      # ungepinnte Eingang wie oben, nur leiser. v0.39.1 ist die neueste stable
       # (2026-09-11). Auch dieser Pin altert ohne Dependabot.
       # Generalprobe: Die Wegwerf-Registry lauscht auf 127.0.0.1:5000 des Runners. BuildKit läuft in
       # einem eigenen Container und erreicht sie nur mit `network=host`.
@@ -146,7 +146,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
         with:
-          version: v0.37.1
+          version: v0.39.1
           driver-opts: ${{ github.ref_type != 'tag' && 'network=host' || '' }}
           # Kein Binär-Cache: Ein Release-Workflow, der Werkzeuge aus dem Actions-Cache lädt,
           # kann eine vergiftete Fassung erben (zizmor `cache-poisoning`).
