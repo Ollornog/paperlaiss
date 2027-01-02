@@ -29,7 +29,7 @@ panel = [
     "uvloop>=0.23.0; sys_platform != 'win32' and sys_platform != 'cygwin' and platform_python_implementation != 'PyPy'",
     "python-multipart>=0.0.31",
     # Export-Knopf: Zusammenfügen/Links/Lesezeichen und die Seiten des Inhaltsverzeichnisses.
-    "pypdf>=6.21.4",
+    "pypdf>=7.2.0",
     "reportlab>=5.0",
 ]
 
